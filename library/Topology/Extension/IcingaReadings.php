@@ -16,7 +16,8 @@ use Icinga\Module\Topology\Plan\States;
 use Icinga\Module\Topology\Plan\Value;
 
 /**
- * Reads from the services the plan has loaded already, and asks Icinga DB for the others and for the groups
+ * Reads from the services the plan has loaded already, and asks Icinga DB for the others and for the groups. The tabs
+ * and the plan share one, so both show the same and no value or group is asked for twice.
  */
 final class IcingaReadings implements Readings
 {

@@ -45,11 +45,13 @@ final class IndexController extends Controller
 
         $db = Database::get();
         $objects = new Objects($this->getDb());
+        $readings = new IcingaReadings($objects);
         $access = Access::ofUser();
         $creates = $this->hasPermission(Access::EDIT_PERMISSION);
 
         $plans = $this->visiblePlans();
-        (new PlanTabs($plans, (new Problems($db, $objects))->count(), $creates))->addTo($this->getTabs());
+        $problems = (new Problems($db, $objects, $readings))->count();
+        (new PlanTabs($plans, $problems, $creates))->addTo($this->getTabs());
         if ($plans === []) {
             $this->addContent(new NoPlans($creates));
 
@@ -95,9 +97,7 @@ final class IndexController extends Controller
         }
 
         $states = States::load($objects, $plan, $view->worst);
-        $readings = new IcingaReadings($objects);
         $readings->add($states->services);
-
         $items = Graph::of($plan, $states, $types);
         $added = $extensions === [] ? ['failed' => [], 'actions' => [], 'contents' => []] : Extensions::decorate(
             $extensions,

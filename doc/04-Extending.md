@@ -328,13 +328,19 @@ public function decorate(array $items, Readings $readings): void
 ```
 
 An element of a type has a state only if it has `Field::Host` and a host. Without one the extension can give it a state.
-Then the plan colors its frame, counts it as a problem in its group and keeps it when it shows only the
-problems:
+Then the plan colors its frame, counts it as a problem in its group and on the tab of the plan, and keeps it when it
+shows only the problems:
 
 ```php
 $item->shows('critical');               // or 'up', 'ok', 'pending', 'warning', 'unknown', 'unreachable', 'down'
 $item->shows('down', handled: true);    // a problem somebody takes care of
 ```
+
+On the tab each such element counts once, unless the problem is handled: `critical` and `down` in red, `warning`,
+`unknown` and `unreachable` in yellow. For the tabs, `decorate()` is called once more with each load of a plan. It gets
+only elements of types, those of all plans at once and without a state, and a plan item with the id 0. So take the
+state from the settings and `$readings`, not from other items. The `$readings` are the same in both calls, no value or
+group is asked for twice. An extension without elements of its types is not asked.
 
 A click on a normal element opens its host beside the plan. An element of a type opens what its extension says:
 
@@ -611,7 +617,7 @@ A plan is always shown, also if an extension fails:
 
 | What | What happens |
 | --- | --- |
-| A method of the hook throws | The plan is shown without this extension. The error is in the log of Icinga Web, the edit mode shows a notice. |
+| A method of the hook throws | The plan is shown without this extension. The error is in the log of Icinga Web, the edit mode shows a notice. The tabs do not count its elements. |
 | The extension is disabled or removed | Its settings stay and are ignored. Its elements are plain boxes with the name of the type, its shapes are normal boxes. Enabled again, all is back. |
 | A script fails to load or throws | The others still run. The error is in the console of the browser, once. |
 | `size()` or `paint()` of a type throws | This element is a plain box with its label. |

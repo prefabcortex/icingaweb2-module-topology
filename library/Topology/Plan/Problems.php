@@ -10,7 +10,12 @@ use Icinga\Module\Icingadb\Model\Service;
 use Icinga\Module\Icingadb\Model\ServiceState;
 use Icinga\Module\Icingadb\Model\State;
 use Icinga\Module\Topology\Common\Objects;
+use Icinga\Module\Topology\Extension\Extensions;
+use Icinga\Module\Topology\Extension\Settings;
+use Icinga\Module\Topology\Graph\ElementNode;
 use Icinga\Module\Topology\Graph\GraphItem;
+use Icinga\Module\Topology\Hook\V1\ExtensionHook;
+use Icinga\Module\Topology\Hook\V1\Readings;
 use Icinga\Module\Topology\Model\Element as ElementModel;
 use Icinga\Module\Topology\Tests\Plan\ProblemsTest;
 use ipl\Orm\Model;
@@ -20,7 +25,8 @@ use ipl\Stdlib\Filter;
 use ipl\Stdlib\Filter\Condition;
 
 /**
- * Counts the unhandled problems in each plan: its hosts that are down and their services. A host counts once per plan.
+ * Counts the unhandled problems in each plan: its hosts that are down, their services, and the elements an extension
+ * gave the state of a problem. A host counts once per plan.
  *
  * @see ProblemsTest
  */
@@ -30,8 +36,50 @@ final readonly class Problems
 
     public const WARNING = 'warning';
 
-    public function __construct(private Db $topology, private Objects $objects)
-    {
+    public function __construct(
+        private Db $topology,
+        private Objects $objects,
+        private Readings $readings
+    ) {
+    }
+
+    /**
+     * Adds the elements an extension gave the state of a problem, each once. The extensions are asked once for the
+     * elements of all plans.
+     *
+     * @param array<int, array{critical: int, warning: int}> $counts By plan id
+     * @param array<int, Element> $elements Those of all plans
+     * @param array<int, int> $plans The ids of their plans, by the ids of the elements
+     * @param array<string, list<ExtensionHook>> $extensions By the name of their module
+     * @param array<string, array<string, array<string, mixed>>> $settings See {@see Settings::ofPlan()}
+     *
+     * @return array<int, array{critical: int, warning: int}>
+     */
+    public static function withElements(
+        array $counts,
+        array $elements,
+        array $plans,
+        array $extensions,
+        array $settings,
+        Readings $readings
+    ): array {
+        $items = [];
+        $owners = [];
+        foreach ($elements as $element) {
+            $items[ElementNode::id($element->id)] = new ElementNode($element, null, [], [], [], null, [], false);
+            $owners[explode('-', (string) $element->type)[0]] = true;
+        }
+
+        // Without elements of its own an extension has no state to give
+        $asked = array_intersect_key($extensions, $owners);
+        Extensions::decorate($asked, new Plan([], $elements, [], []), $items, $settings, $readings);
+        foreach ($elements as $element) {
+            foreach ($items[ElementNode::id($element->id)]->problems() as $state) {
+                $counts = self::add($counts, $plans[$element->id], $state);
+            }
+        }
+
+        return $counts;
     }
 
     /**
@@ -54,12 +102,43 @@ final readonly class Problems
      */
     public function count(): array
     {
+        $hosts = [];
+        $elements = [];
         $plans = [];
-        foreach (ElementModel::on($this->topology)->filter(Filter::like('host', '*')) as $element) {
-            $plans[(string) $element->host][$element->plan_id] = $element->plan_id;
+        $filter = Filter::any(Filter::like('host', '*'), Filter::like('type', '*'));
+        foreach (ElementModel::on($this->topology)->filter($filter) as $row) {
+            if ($row->host !== null) {
+                $hosts[$row->host][$row->plan_id] = $row->plan_id;
+            }
+
+            if ($row->type === null) {
+                continue;
+            }
+
+            $plans[$row->id] = $row->plan_id;
+            $elements[$row->id] = new Element(
+                $row->id,
+                $row->label,
+                $row->icon,
+                $row->shape,
+                $row->host,
+                false,
+                null,
+                [],
+                [],
+                null,
+                $row->type
+            );
         }
 
-        return $plans === [] ? [] : $this->ofHosts($plans);
+        $counts = $hosts === [] ? [] : $this->ofHosts($hosts);
+        if ($elements === []) {
+            return $counts;
+        }
+
+        $settings = Settings::ofPlan($this->topology, new Plan([], $elements, [], []));
+
+        return self::withElements($counts, $elements, $plans, Extensions::all(), $settings, $this->readings);
     }
 
     /**
