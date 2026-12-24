@@ -1,7 +1,7 @@
 # Permissions
 
 Everyone with access to the module (`module/topology`) sees the plans. With `topology/edit` you can change them for
-everyone: create plans, use the edit mode, save the view and the positions. The configuration tab
+everyone: create, rename and delete plans, use the edit mode, save the view and the positions. The configuration tab
 needs `config/modules`.
 
 Two restrictions limit this to some plans. Each is a list of plan names separated by commas, `*` stands for any text,
@@ -12,7 +12,8 @@ like `Office, Customer *`. Without them a role sees and edits all plans.
 | `topology/filter/view` | sees only these plans                 |
 | `topology/filter/edit` | edits only these of the plans it sees |
 
-The restrictions of several roles add up. A plan can only be created with a name its user may edit.
+The restrictions of several roles add up. A role without them does not lift those of another role: a user with
+one restricted role stays restricted. A plan can only be created or renamed with a name its user may edit.
 
 Hosts and services are shown as in Icinga DB Web, so the restrictions of the user's roles apply: an element whose
 host the user may not see has no state, address, values or link. Its box and label stay, a plan shows all its

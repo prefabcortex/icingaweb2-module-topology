@@ -151,6 +151,7 @@ define([
             } else if (marked) {
                 const { shiftKey, ctrlKey, metaKey } = event.originalEvent;
                 const more = shiftKey || ctrlKey || metaKey;
+                /** @type {EditMode} */ (topology.editor).focus = above && ! more ? 'info' : null;
                 if (! more) {
                     cy.$(':selected').not(marked).unselect();
                 }

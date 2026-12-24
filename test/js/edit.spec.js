@@ -168,6 +168,15 @@ test('several dragged together are saved at once', async ({ page }) => {
   expect(await sent(page)).toEqual([]);
 });
 
+test('keys do nothing while typing in a field', async ({ page }) => {
+  await draw(page, [web(1)], { edit: true });
+  await mark(page, 'element:1');
+  await page.evaluate(() => document.querySelector('.topology-properties').innerHTML = '<input>');
+  await page.locator('.topology-properties input').press('g');
+
+  expect(await sent(page)).toEqual([]);
+});
+
 test('keys do nothing in the view mode', async ({ page }) => {
   await draw(page, [web(1)]);
   // A key that is taken has its default prevented
@@ -191,6 +200,15 @@ test('a click above an element marks it', async ({ page }) => {
   await click(page, await labelBox(page, 'element:1', 'above'));
 
   expect(await marked(page)).toEqual(['element:1']);
+});
+
+test('the properties follow the marking', async ({ page }) => {
+  await draw(page, [web(1), web(2)], { edit: true });
+  await mark(page, 'element:1');
+  await expect(page.locator('.topology-properties')).toHaveText('Loaded /e?id=1');
+
+  await mark(page, 'element:2');
+  await expect(page.locator('.topology-properties')).toHaveText('Choose one');
 });
 
 test('a change that is not saved is told and the plan loads again', async ({ page }) => {

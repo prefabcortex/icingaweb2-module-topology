@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Common;
 
+use ipl\Html\Html;
 use ipl\Web\Url;
 
 /**
@@ -34,5 +35,14 @@ trait HandlesForms
         }
 
         $this->getResponse()->json()->sendResponse();
+    }
+
+    /**
+     * The title above the properties, the narrow column has no tabs
+     */
+    private function heading(string $title): void
+    {
+        $this->setTitle($title);
+        $this->addContent(Html::tag('h2', $title));
     }
 }

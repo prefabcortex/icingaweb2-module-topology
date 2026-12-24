@@ -1,7 +1,8 @@
-// The edit mode: tools, grid and guides
+// The edit mode: tools, properties, grid and guides
 // In the edit mode, the dots of a grid, editor.js moves them with the view
 .topology-plan[data-edit] {
   left: 220px;
+  right: 300px;
   background-image: radial-gradient(circle at center, var(--topology-grid) var(--topology-dot), transparent var(--topology-dot));
 }
 
@@ -31,6 +32,99 @@
 
   .control-button {
     .topology-item();
+  }
+}
+
+.topology-properties {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 300px;
+  overflow: auto;
+  // Room for the suggestions of a field that gets the focus
+  scroll-padding-bottom: 10em;
+  border-left: 1px solid @gray-light;
+
+  > .controls {
+    display: none;
+  }
+
+  > .content > .button-link {
+    margin-right: .5em;
+
+    .icon {
+      margin-right: .25em;
+    }
+
+    // Red like the buttons of Icinga Web that delete
+    &.btn-remove {
+      .button(@body-bg-color, @color-critical, @color-critical-accentuated);
+    }
+  }
+
+  // Narrow like Icinga's minimal layout: each label above its field
+  form.icinga-form {
+    width: 100%;
+
+    .control-label-group {
+      width: 100%;
+      max-height: none;
+      padding: 0 0 .25em;
+      text-align: left;
+    }
+
+    .control-group > :not(.control-label-group, .control-info) {
+      flex: 1 1 auto;
+    }
+
+    .control-group > .errors {
+      flex-basis: 100%;
+      margin-left: 0;
+    }
+
+    // Like the headings of the tools on the left, with a line between the parts
+    h3.section {
+      margin: 1.5em 0 .75em;
+      padding-top: .75em;
+      border-top: 1px solid @gray-lighter;
+      color: @text-color-light;
+      font-size: .75em;
+      font-weight: normal;
+      text-transform: uppercase;
+    }
+
+    // A term input is a fieldset with its own control group, which would add its gap a second time
+    fieldset > .control-group {
+      margin-bottom: 0;
+    }
+  }
+
+  // ipl places the suggestions of a field by its distance to the next positioned parent and gives them the room
+  // below the field. The form scrolls with the fields, so they stay at theirs, and the last field can be scrolled up.
+  form {
+    position: relative;
+    padding-bottom: 10em;
+  }
+
+  // Each suggested icon as it looks, with its name
+  .search-suggestions.search-suggestions .has-details {
+    justify-content: flex-start;
+    gap: .5em;
+  }
+
+  // Not wider than the column, a long host!service!value wraps
+  .search-suggestions.search-suggestions {
+    max-width: 100%;
+
+    [type="button"] {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: left;
+    }
+  }
+
+  > p {
+    margin: 1em;
+    color: @text-color-light;
   }
 }
 

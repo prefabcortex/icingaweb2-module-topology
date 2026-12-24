@@ -8,7 +8,9 @@
 /**
  * What the other scripts use of the Editor below
  *
- * @typedef {{topology: TopologyApp, remark: string[], start: (plan: Plan) => Editing}} EditMode
+ * @typedef {{icinga: IcingaApp, topology: TopologyApp, remark: string[], kept: ?HTMLElement, scroll: number,
+ *     shown: ?string, focus: ?string, render: (target: HTMLElement) => void,
+ *     start: (plan: Plan) => Editing}} EditMode
  * @typedef {{moving: () => boolean}} Editing What Pointer.pointer() asks: whether something is being dragged or sized
  */
 
@@ -21,8 +23,8 @@
  */
 
 define([
-    "./constants", "./parts", "./layout", "./drag", "./marking"
-], function (constants, Parts, Layout, Drag, Marking) {
+    "./constants", "./parts", "./layout", "./drag", "./marking", "./properties"
+], function (constants, Parts, Layout, Drag, Marking, Properties) {
 
     "use strict";
 
@@ -58,9 +60,92 @@ define([
             // What was marked, it is marked again when the plan is drawn after a change
             /** @type {string[]} */
             this.remark = [];
+            // The properties while the plan is drawn again after they saved a change, see onProperties()
+            /** @type {?HTMLElement} */
+            this.kept = null;
+            this.scroll = 0;
+            // The URL the properties show
+            /** @type {?string} */
+            this.shown = null;
+            // The field the properties focus when they show, like "info" after a click above an element
+            /** @type {?string} */
+            this.focus = null;
 
+            this.on('beforerender', '#main > .container', this.onBeforeRender, this);
+            this.on('beforerender', '.topology-properties', this.onProperties, this);
+            this.on('rendered', '.topology-properties', this.onPropertiesRendered, this);
             this.on('keydown', this.onKey, this);
             this.on('click', '.topology-reset', this.onReset, this);
+            this.on('input focusin', Properties.ICON, this.onIcon, this);
+        }
+
+        /**
+         * A container was rendered, see Topology.render()
+         *
+         * @param {HTMLElement} target
+         */
+        render(target)
+        {
+            target.querySelectorAll(Properties.ICON).forEach(Properties.preview);
+        }
+
+        /**
+         * The properties leave the plan before it is replaced, Properties.panel() puts them back
+         *
+         * @param {JQuery.TriggeredEvent} event
+         */
+        onBeforeRender(event)
+        {
+            const self = event.data.self;
+            if (event.target !== event.currentTarget) {
+                return;
+            }
+
+            if (self.kept?.isConnected) {
+                self.scroll = self.kept.scrollTop;
+                // Not jQuery's remove(), it would drop the data of the properties, like their URL
+                self.kept.remove();
+            } else {
+                self.kept = null;
+            }
+        }
+
+        /**
+         * A change was sent: the plan loads again to show it, the properties stay as they are
+         *
+         * @param {JQuery.TriggeredEvent} event
+         * @param {unknown} content
+         * @param {unknown} action
+         * @param {unknown} autorefresh
+         * @param {unknown} scripted
+         * @param {boolean} autoSubmit
+         */
+        onProperties(event, content, action, autorefresh, scripted, autoSubmit)
+        {
+            if (autoSubmit) {
+                const self = event.data.self;
+                const plan = jQuery(event.currentTarget.parentElement).closest('.container');
+                self.kept = event.currentTarget;
+                self.icinga.loader.loadUrl(plan.data('icingaUrl'), plan);
+            }
+        }
+
+        /**
+         * @param {JQuery.TriggeredEvent} event
+         */
+        onPropertiesRendered(event)
+        {
+            Properties.focus(event.data.self, event.currentTarget);
+        }
+
+        /**
+         * Icinga sets the icon only after the field got the focus
+         *
+         * @param {JQuery.TriggeredEvent} event
+         */
+        onIcon(event)
+        {
+            setTimeout(() => Properties.preview(event.currentTarget));
         }
 
         /**

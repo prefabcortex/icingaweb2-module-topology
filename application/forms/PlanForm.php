@@ -14,20 +14,26 @@ use ipl\Validator\CallbackValidator;
 use ipl\Web\Common\CsrfCounterMeasure;
 
 /**
- * Creates a plan, its name is unique
+ * Creates a plan or renames it, its name is unique
  */
 final class PlanForm extends Form
 {
     use CsrfCounterMeasure;
 
-    private ?int $id = null;
-
-    public function __construct(private readonly Connection $db)
+    /**
+     * @param ?int $id The plan to rename, without it a new one is created
+     */
+    public function __construct(private readonly Connection $db, private ?int $id = null)
     {
     }
 
+    public static function rename(Connection $db, Plan $plan): self
+    {
+        return (new self($db, $plan->id))->populate(['name' => $plan->name]);
+    }
+
     /**
-     * The plan that was created, once the form was submitted
+     * The plan that was created or renamed, once the form was submitted
      */
     public function getId(): ?int
     {
@@ -39,8 +45,14 @@ final class PlanForm extends Form
         $this->addNameElement('name', [
             'label'      => $this->translate('Name'),
             'required'   => true,
+            // Renaming saves at once, the modal to create has a button
+            'class'      => $this->id === null ? null : 'autosubmit',
             'validators' => [new CallbackValidator(function (mixed $value, CallbackValidator $validator): bool {
                 $query = Plan::on($this->db)->filter(Filter::equal('name', $value));
+                if ($this->id !== null) {
+                    $query->filter(Filter::unequal('id', $this->id));
+                }
+
                 if ($query->execute()->hasResult()) {
                     $validator->addMessage($this->translate('There is a plan with this name already'));
 
@@ -58,13 +70,20 @@ final class PlanForm extends Form
                 return true;
             })]
         ]);
-        $this->addElement('submit', 'submit', ['label' => $this->translate('Create plan')]);
+        if ($this->id === null) {
+            $this->addElement('submit', 'submit', ['label' => $this->translate('Create plan')]);
+        }
+
         $this->addCsrfCounterMeasure(Session::getSession()->getId());
     }
 
     protected function onSuccess(): void
     {
-        $this->db->insert('plan', ['name' => $this->value('name')]);
-        $this->id = (int) $this->db->lastInsertId('plan_id_seq');
+        if ($this->id === null) {
+            $this->db->insert('plan', ['name' => $this->value('name')]);
+            $this->id = (int) $this->db->lastInsertId('plan_id_seq');
+        } else {
+            $this->db->update('plan', ['name' => $this->value('name')], ['id = ?' => $this->id]);
+        }
     }
 }

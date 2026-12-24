@@ -7,6 +7,7 @@ namespace Icinga\Module\Topology\Common;
 use ipl\Validator\CallbackValidator;
 use ipl\Validator\StringLengthValidator;
 use ipl\Web\Compat\CompatForm;
+use ipl\Web\Url;
 
 /**
  * Icinga sets the translation domain for controllers only, forms would look in "icinga"
@@ -17,6 +18,45 @@ abstract class Form extends CompatForm
     private const MAX_POSITIONS = 1_000_000;
 
     protected ?string $translationDomain = 'topology';
+
+    /**
+     * The options of a "suggestion" field for an icon, properties.js shows a preview in it
+     *
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    public function iconOptions(array $options = []): array
+    {
+        $validators = $options['validators'] ?? [];
+
+        return [
+            'label'              => $this->translate('Icon'),
+            'description'        => $this->translate('The name of a Font Awesome icon, type to search, like server'),
+            'placeholder'        => $this->translate('Type to search'),
+            'data-auto-submit'   => true,
+            'data-topology-icon' => true,
+            ...$options,
+            'suggestionsUrl'     => Url::fromPath(
+                'topology/suggest/icon',
+                ['showCompact' => true, '_disableLayout' => 1]
+            ),
+            'validators'         => [
+                new CallbackValidator(function (mixed $value, CallbackValidator $validator): bool {
+                    $icons = Icons::all();
+                    // Without metadata any name is fine
+                    if (! is_string($value) || $value === '' || $icons === [] || isset($icons[$value])) {
+                        return true;
+                    }
+
+                    $validator->addMessage($this->translate('There is no such icon'));
+
+                    return false;
+                }),
+                ...(is_array($validators) ? $validators : [])
+            ]
+        ];
+    }
 
     /**
      * For the name of a view: its direction, then its collapsed groups, like "right:group:3"
@@ -59,5 +99,15 @@ abstract class Form extends CompatForm
         $value = $this->getValue($name);
 
         return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    /**
+     * Null for an empty field
+     */
+    protected function nullable(string $name): ?string
+    {
+        $value = $this->value($name);
+
+        return $value === '' ? null : $value;
     }
 }

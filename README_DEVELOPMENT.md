@@ -40,6 +40,7 @@ curl -s http://127.0.0.1:47380/js/icinga.min.js | head -c 1   # must be ";", not
 * `library/Topology/Plan`: loads and computes, without HTML
 * `library/Topology/Graph`: a plan as the elements Cytoscape draws
 * `library/Topology/Label`: what an element, connection or group shows, as data for the JavaScript that draws it
+* `library/Topology/Suggestion`: what the fields suggest while typing
 * `library/Topology/Widget`: turns what was loaded into the HTML of the page around the plan
 * `library/Topology/ProvidedHook`: what the module gives Icinga Web, the database migrations
 
@@ -106,6 +107,7 @@ For the edit mode:
 * `editor.js`: the events of the edit mode, the keys, and dragging on a plan
 * `drag.js`: dragging an element or group: snapping, the group it goes into, and sizing a group by its corner
 * `marking.js`: marking and the buttons for what is marked
+* `properties.js`: the properties beside the plan
 
 ## CSS
 
@@ -141,7 +143,7 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 * `draw.spec.js`: what is drawn into the canvas: each shape, hostile text, the method of Cytoscape it needs
 * `image.spec.js`: the picture of a plan and its download
 * `view.spec.js`: the mouse in the view mode, clicks and hover
-* `edit.spec.js`: marking, the buttons and the keys in the edit mode
+* `edit.spec.js`: marking, the buttons, the keys and the properties in the edit mode
 * `drag.spec.js`: dragging and dropping in the edit mode
 * `menu.spec.js`: the menu of the right mouse button
 * `tip.spec.js`: the tooltip, when it shows and goes, and its place

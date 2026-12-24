@@ -67,6 +67,16 @@ define([
                 }
             }
 
+            for (const shown of this.shown.keys()) {
+                if (! shown.isConnected) {
+                    this.shown.delete(shown);
+                }
+            }
+
+            // A plan that was replaced during a drag never got its end
+            delete target.dataset.suspendAutorefresh;
+
+            this.editor?.render(target);
             /** @type {?HTMLElement} */
             const container = target.querySelector(':scope > .content > .topology-plan');
             if (! container) {

@@ -1,9 +1,10 @@
-define(function () {
+define(["./properties"], function (Properties) {
 
     "use strict";
 
     /**
      * Marking is selecting. The buttons are enabled by what is marked, the server checks it again, see EditForm.
+     * The properties show what is marked.
      *
      * @param {EditMode} editor
      * @param {Plan} plan
@@ -47,6 +48,18 @@ define(function () {
         /** @type {string[]} */
         let between = [];
 
+        const properties = Properties.panel(editor, container);
+        /** @type {number|undefined} */
+        let showing;
+        // A box marks several at once, show them as one change
+        const show = () => {
+            clearTimeout(showing);
+            showing = setTimeout(() => {
+                editor.remark = [...marked];
+                properties(marked);
+            });
+        };
+
         // A group is marked by its header, not by the empty room in it. The line that only places a label is not there.
         cy.on('tapselect', '.group, .tile', event => event.target.unselect());
         cy.edges('.layout').unselectify();
@@ -79,7 +92,7 @@ define(function () {
                 button.disabled = ! enabled[button.dataset.action ?? ''];
             }
 
-            editor.remark = [...marked];
+            show();
         });
 
         for (const button of buttons) {
@@ -96,9 +109,11 @@ define(function () {
         }
 
         // What was marked before the change stays marked, e.g. two just connected to group them next
-        for (const key of [...editor.remark]) {
+        for (const key of editor.remark) {
             cy.getElementById(key).select();
         }
+
+        show();
     }
 
     return { marking };

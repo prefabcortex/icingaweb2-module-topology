@@ -24,7 +24,7 @@
     /* module.less makes it relative, so it needs a height of its own */
     .content { height: 100%; }
     .topology-plan { width: 1000px; height: 700px; }
-    /* The edit mode has the tools (220px) on the left, see module.less */
+    /* The edit mode has the tools (220px) on the left and the properties (300px) on the right, see module.less */
     .topology-plan[data-edit] { width: 680px; }
   </style>
   <script src="node_modules/jquery/dist/jquery.min.js"></script>
@@ -70,8 +70,12 @@
         createNotice(severity, message) {
           window.notices.push(message);
         },
-        loadUrl(url) {
+        loadUrl(url, target) {
           window.loaded.push(url);
+          // Like Icinga, the properties show what they got
+          if (target[0].classList.contains('topology-properties')) {
+            target.text('Loaded ' + url);
+          }
         },
         getLinkTargetFor: () => $('#col1')
       },
@@ -116,6 +120,7 @@
   <script src="../../public/js/pointer.js"></script>
   <script src="../../public/js/topology.js"></script>
   <script src="../../public/js/drag.js"></script>
+  <script src="../../public/js/properties.js"></script>
   <script src="../../public/js/marking.js"></script>
   <script src="../../public/js/editor.js"></script>
 </head>

@@ -8,14 +8,16 @@ use Icinga\Module\Topology\Access\Access;
 use Icinga\Module\Topology\Access\ChecksAccess;
 use Icinga\Module\Topology\Common\Database;
 use Icinga\Module\Topology\Common\HandlesForms;
+use Icinga\Module\Topology\Forms\PlanDeleteForm;
 use Icinga\Module\Topology\Forms\PlanForm;
 use Icinga\Module\Topology\Forms\ViewForm;
+use Icinga\Module\Topology\Widget\PlanActions;
 use ipl\Html\Contract\Form as FormContract;
 use ipl\Web\Compat\CompatController;
 use ipl\Web\Url;
 
 /**
- * Creates plans in a modal and saves how they are shown
+ * Creates and deletes plans in a modal, renames them beside the plan and saves how they are shown
  */
 final class PlanController extends CompatController
 {
@@ -33,6 +35,26 @@ final class PlanController extends CompatController
         ));
     }
 
+    public function editAction(): void
+    {
+        $plan = $this->editablePlan();
+
+        $this->heading($this->translate('Plan'));
+        $this->show(PlanForm::rename(Database::get(), $plan));
+        $this->addContent(new PlanActions($plan->id));
+    }
+
+    public function deleteAction(): void
+    {
+        $plan = $this->editablePlan();
+
+        $this->setTitle($this->translate('Delete plan'));
+        $this->show((new PlanDeleteForm(Database::get(), $plan))->on(
+            FormContract::ON_SUBMIT,
+            fn(): never => $this->leaveTo(Url::fromPath('topology'))
+        ));
+    }
+
     /**
      * Saves how the plan is shown, sent by topology.js in the edit mode, see {@see ViewForm}
      */
@@ -41,5 +63,14 @@ final class PlanController extends CompatController
         $plan = $this->editablePlan();
 
         $this->saveAndAnswer(new ViewForm(Database::get(), $plan->id), 'Invalid view');
+    }
+
+    /**
+     * Shows another plan. The modal was opened from the properties, a plain redirect would load the plan into them.
+     */
+    private function leaveTo(Url $url): never
+    {
+        $this->rerenderLayout();
+        $this->redirectNow($url);
     }
 }

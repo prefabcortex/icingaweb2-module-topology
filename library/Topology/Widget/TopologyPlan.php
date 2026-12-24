@@ -12,6 +12,7 @@ use Icinga\Module\Topology\Plan\View;
 use Icinga\Util\Json;
 use ipl\Html\BaseHtmlElement;
 use ipl\I18n\Translation;
+use ipl\Web\Url;
 
 /**
  * The plan as Cytoscape elements for topology.js. It sends only data, the JavaScript draws all of it.
@@ -61,6 +62,7 @@ final class TopologyPlan extends BaseHtmlElement
             'data-edit'             => $this->edit ? 'edit' : null,
             'data-collapse'         => implode(',', $this->view->collapse),
             'data-collapse-default' => implode(',', $this->saved->collapse),
+            'data-properties'       => $this->edit ? $this->properties() : null,
             'data-failed'           => $this->edit ? $this->translate('The change was not saved') : null,
             'data-undrawn'          => $this->translate('The plan cannot be drawn, see the log of the browser'),
             'data-words'            => Json::encode($this->words()),
@@ -93,5 +95,18 @@ final class TopologyPlan extends BaseHtmlElement
             'handled'     => $this->translate('handled'),
             'more'        => $this->translate('+%d more')
         ];
+    }
+
+    /**
+     * Where the properties of what is marked are, by its type
+     */
+    private function properties(): string
+    {
+        $urls = [];
+        foreach (['element', 'connection', 'group', 'plan'] as $type) {
+            $urls[$type] = Url::fromPath("topology/$type/edit", ['plan' => $this->id])->getAbsoluteUrl();
+        }
+
+        return Json::encode($urls);
     }
 }

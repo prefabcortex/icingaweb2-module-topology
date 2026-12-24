@@ -15,6 +15,19 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: application/controllers/ConnectionController.php
+msgid "Connection"
+msgstr "Verbindung"
+
+#: application/controllers/ElementController.php
+msgid "Element"
+msgstr "Element"
+
+#: application/controllers/GroupController.php
+msgctxt "noun"
+msgid "Group"
+msgstr "Gruppe"
+
 #: application/controllers/IndexController.php configuration.php
 #: library/Topology/ProvidedHook/DbMigration.php
 msgid "Topology"
@@ -30,7 +43,52 @@ msgstr "Unbekannter Plan"
 msgid "Create plan"
 msgstr "Plan anlegen"
 
-#: application/forms/DatabaseConfigForm.php configuration.php
+#: application/controllers/PlanController.php
+#: application/forms/PlanDeleteForm.php library/Topology/Widget/PlanActions.php
+msgid "Delete plan"
+msgstr "Plan löschen"
+
+#: application/controllers/PlanController.php
+#: library/Topology/Widget/Editor.php
+msgid "Plan"
+msgstr "Plan"
+
+#: application/forms/ConnectionPropertiesForm.php
+msgid "At the label"
+msgstr "An der Beschriftung"
+
+#: application/forms/ConnectionPropertiesForm.php
+msgid "Its state colors the line, as host!service"
+msgstr "Sein Zustand färbt die Linie, Angabe als host!service"
+
+#: application/forms/ConnectionPropertiesForm.php
+#: application/forms/ElementPropertiesForm.php
+#: application/forms/GroupPropertiesForm.php
+msgid "Label"
+msgstr "Beschriftung"
+
+#: application/forms/ConnectionPropertiesForm.php
+msgid "Service"
+msgstr "Service"
+
+#: application/forms/ConnectionPropertiesForm.php
+#: library/Topology/Common/PropertyFields.php
+msgid "There is no such service"
+msgstr "Diesen Service gibt es nicht"
+
+#: application/forms/ConnectionPropertiesForm.php
+#: library/Topology/Common/PropertyFields.php
+msgid "Type to search, host!service"
+msgstr "Zum Suchen tippen, host!service"
+
+#: application/forms/ConnectionPropertiesForm.php
+#: application/forms/ElementPropertiesForm.php
+#: library/Topology/Common/PropertyFields.php
+msgid "Values"
+msgstr "Werte"
+
+#: application/forms/DatabaseConfigForm.php
+#: application/forms/ElementPropertiesForm.php configuration.php
 msgid "Database"
 msgstr "Datenbank"
 
@@ -57,6 +115,88 @@ msgstr "Eine Gruppe lässt sich nicht mit etwas verbinden, das in ihr ist"
 #: application/forms/EditForm.php
 msgid "New group"
 msgstr "Neue Gruppe"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "A junction is a point where lines meet"
+msgstr "Ein Knotenpunkt ist ein Punkt, an dem Linien zusammenlaufen"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Above"
+msgstr "Darüber"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Box"
+msgstr "Box"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Cloud"
+msgstr "Wolke"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Diamond"
+msgstr "Raute"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Document"
+msgstr "Dokument"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Ellipse"
+msgstr "Ellipse"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Hexagon"
+msgstr "Sechseck"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Host"
+msgstr "Host"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "In the box"
+msgstr "In der Box"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Junction"
+msgstr "Knotenpunkt"
+
+#: application/forms/ElementPropertiesForm.php
+#: library/Topology/Common/PropertyFields.php
+msgid "None"
+msgstr "Keiner"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Queue"
+msgstr "Warteschlange"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Shape"
+msgstr "Form"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Shield"
+msgstr "Schild"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Show address"
+msgstr "Adresse anzeigen"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Shows the address of the host under the label"
+msgstr "Zeigt die Adresse des Hosts unter der Beschriftung"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Stack"
+msgstr "Stapel"
+
+#: application/forms/ElementPropertiesForm.php
+msgid "Virtual (box with a dashed border)"
+msgstr "Virtuell (Box mit gestricheltem Rahmen)"
+
+#: application/forms/PlanDeleteForm.php
+#, php-format
+msgid "Delete the plan \"%s\" with all its groups, elements and connections?"
+msgstr "Den Plan „%s“ mit allen Gruppen, Elementen und Verbindungen löschen?"
 
 #: application/forms/PlanForm.php
 msgid "Name"
@@ -91,6 +231,64 @@ msgid ""
 msgstr ""
 "Nur die Pläne mit diesen Namen anzeigen, durch Kommas getrennt, * steht für "
 "beliebigen Text"
+
+#: library/Topology/Access/ChecksAccess.php
+msgid "Not found"
+msgstr "Nicht gefunden"
+
+#: library/Topology/Common/Form.php
+msgid "Icon"
+msgstr "Icon"
+
+#: library/Topology/Common/Form.php
+msgid "The name of a Font Awesome icon, type to search, like server"
+msgstr "Der Name eines Font-Awesome-Icons, zum Suchen tippen, z.B. server"
+
+#: library/Topology/Common/Form.php
+msgid "There is no such icon"
+msgstr "Dieses Icon gibt es nicht"
+
+#: library/Topology/Common/Form.php
+msgid "Type to search"
+msgstr "Zum Suchen tippen"
+
+#: library/Topology/Common/PropertyFields.php
+#, php-format
+msgid "Choose at most %d values"
+msgstr "Höchstens %d Werte wählen"
+
+#: library/Topology/Common/PropertyFields.php
+msgid "How far back the trend goes"
+msgstr "Wie weit der Trend zurückreicht"
+
+#: library/Topology/Common/PropertyFields.php
+msgid "Maximum"
+msgstr "Maximum"
+
+#: library/Topology/Common/PropertyFields.php
+msgid "Period"
+msgstr "Zeitraum"
+
+#: library/Topology/Common/PropertyFields.php
+msgid "The maximum must be greater than zero"
+msgstr "Das Maximum muss größer als null sein"
+
+#: library/Topology/Common/PropertyFields.php
+msgid "The service has no such value"
+msgstr "Diesen Wert hat der Service nicht"
+
+#: library/Topology/Common/PropertyFields.php
+msgid "The top of the scale, empty for the maximum of the performance data"
+msgstr ""
+"Das obere Ende der Skala, leer für das Maximum aus den Performancedaten"
+
+#: library/Topology/Common/PropertyFields.php
+msgid "Trend"
+msgstr "Trend"
+
+#: library/Topology/Common/PropertyFields.php
+msgid "Write it as host!service or host!service!value"
+msgstr "Als host!service oder host!service!wert angeben"
 
 #: library/Topology/Widget/Editor.php
 msgid "Click to mark, Shift and click to mark more."
@@ -138,8 +336,10 @@ msgid "Marked"
 msgstr "Markiert"
 
 #: library/Topology/Widget/Editor.php
-msgid "Plan"
-msgstr "Plan"
+msgid "More than one is marked: mark one to change its properties."
+msgstr ""
+"Mehr als eines ist markiert: nur eines markieren, um seine Eigenschaften zu "
+"ändern."
 
 #: library/Topology/Widget/Editor.php
 msgid "Put what is marked, if it is in the same group, into a new group"

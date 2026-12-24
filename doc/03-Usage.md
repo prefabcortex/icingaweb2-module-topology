@@ -18,7 +18,7 @@ at its full size, however far you zoomed in or out. The right mouse button opens
 
 With `topology/edit`, the Edit button starts the edit mode, Done leaves it. Each change is saved at once.
 If all of the plan was in the view, it still is then. Else the zoom and the middle of the view stay.
-It shows a grid and tools on the left. Changes to the view are saved for everyone here.
+It shows a grid, tools on the left and properties on the right. Changes to the view are saved for everyone here.
 The plan does not load again by itself while you edit.
 
 * Drag an element, or a group by its header, to move it. It snaps in line with the others, first with those it is
@@ -30,7 +30,12 @@ The plan does not load again by itself while you edit.
 * Click to mark, Shift or Ctrl click to mark more, Shift and drag to mark with a box.
 * Connect, Group, Ungroup and Delete work on what is marked. The right mouse button opens them as a menu. Two things
   can only be connected once, for those Connect becomes Disconnect. A group cannot be connected to what is in it.
+* The properties on the right are those of the one marked thing, or of the plan if nothing is marked. Each change is
+  saved at once. The icon field suggests Font Awesome icons with a preview.
+* The value fields take performance data: `host!service` for all of a service, `host!service!value` for one. Type
+  any part of it, they suggest what there is, the services of the element's host first. Pick a suggestion to save it.
 * Reset layout drops all positions and lays the plan out again.
+* Delete plan is in the properties of the plan.
 
 | Key                      | Action                                     |
 |--------------------------|--------------------------------------------|

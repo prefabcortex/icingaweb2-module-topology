@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Icinga\Module\Topology\Common;
 
 use Icinga\Module\Icingadb\Common\Auth;
+use Icinga\Module\Icingadb\Model\Host;
+use Icinga\Module\Icingadb\Model\Service;
 use ipl\Orm\Model;
 use ipl\Orm\Query;
 use ipl\Sql\Connection;
@@ -18,6 +20,24 @@ final readonly class Objects
 
     public function __construct(public Connection $db)
     {
+    }
+
+    /**
+     * The hosts to choose from, with their state
+     *
+     * @return Query<Host>
+     */
+    public function hosts(): Query
+    {
+        return $this->restrict(Host::on($this->db)->with('state')->orderBy('display_name')->limit(1000));
+    }
+
+    /**
+     * @return Query<Service>
+     */
+    public function services(): Query
+    {
+        return $this->restrict(Service::on($this->db));
     }
 
     /**

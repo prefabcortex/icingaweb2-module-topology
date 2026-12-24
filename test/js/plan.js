@@ -48,7 +48,7 @@ function connection(id, source, target, { label, state, tip } = {}) {
 // Opens the plan and waits until it is laid out and drawn
 // positions: { 'element:1': { x, y } } instead of the layout by ELK
 // collapse: ids of the groups that are collapsed, focus: only the problems are not faded
-// edit: with the buttons and forms of the edit mode
+// edit: with the buttons, forms and properties of the edit mode
 // name: of the plan, the file of its picture has it
 async function draw(page, elements, {
   direction = 'right', lines = 'curved', positions, collapse = [], focus = false, edit = false, name = 'Plan'
@@ -75,6 +75,7 @@ async function draw(page, elements, {
       const button = (action, text, more = '') => `<button type="button" class="topology-action" ${more}`
         + ` data-action="${action}" disabled><i></i>${text}</button>`;
       container.dataset.edit = 'edit';
+      container.dataset.properties = JSON.stringify({ plan: '/p', element: '/e', group: '/g', connection: '/c' });
       content.insertAdjacentHTML('beforeend', `
         <form class="topology-edit" action="/edit"></form>
         <form class="topology-layout" action="/layout"></form>
@@ -82,7 +83,8 @@ async function draw(page, elements, {
         <div class="topology-tools">
           ${button('connect', 'Connect', 'data-disconnect="Disconnect"')}
           ${button('group', 'Group')}${button('ungroup', 'Ungroup')}${button('delete', 'Delete')}
-        </div>`);
+        </div>
+        <div class="topology-properties" id="properties">Choose one</div>`);
     }
 
     content.append(container);

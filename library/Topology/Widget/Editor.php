@@ -17,7 +17,7 @@ use ipl\Web\Url;
 use ipl\Web\Widget\Icon;
 
 /**
- * What the edit mode has beside the plan: the hidden forms editor.js sends and the tools
+ * What the edit mode has beside the plan: the hidden forms editor.js sends, the tools and the place for the properties
  */
 final class Editor extends HtmlDocument
 {
@@ -68,7 +68,13 @@ final class Editor extends HtmlDocument
                     ['type' => 'button', 'class' => ['control-button', 'topology-reset']],
                     [new Icon('arrows-rotate'), $this->translate('Reset layout')]
                 )
-            ])
+            ]),
+            // Icinga loads the properties into it like a dashlet
+            Html::tag(
+                'div',
+                ['class' => ['container', 'topology-properties'], 'id' => 'topology-properties'],
+                Html::tag('p', $this->translate('More than one is marked: mark one to change its properties.'))
+            )
         );
     }
 

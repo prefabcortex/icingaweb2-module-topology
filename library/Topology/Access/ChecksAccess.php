@@ -6,6 +6,7 @@ namespace Icinga\Module\Topology\Access;
 
 use Icinga\Module\Topology\Common\Database;
 use Icinga\Module\Topology\Model\Plan;
+use ipl\Orm\Model;
 use ipl\Stdlib\Filter;
 
 /**
@@ -45,5 +46,30 @@ trait ChecksAccess
         }
 
         return $plan;
+    }
+
+    /**
+     * The row of the parameter "id" in the plan of the parameter "plan", only for those who may edit that plan
+     *
+     * Checks the access like {@see self::editablePlan()}, and a row of another plan is not found.
+     *
+     * @template T of Model
+     *
+     * @param class-string<T> $model
+     *
+     * @return T
+     */
+    private function editableRow(string $model): Model
+    {
+        $plan = $this->editablePlan()->id;
+        $id = filter_var($this->params->getRequired('id'), FILTER_VALIDATE_INT);
+        $row = $id === false ? null : $model::on(Database::get())
+            ->filter(Filter::all(Filter::equal('id', $id), Filter::equal('plan_id', $plan)))
+            ->first();
+        if ($row === null) {
+            $this->httpNotFound($this->translate('Not found'));
+        }
+
+        return $row;
     }
 }
