@@ -75,6 +75,19 @@ interface Section
     public function addMeter(string $name, array $options = [], array $settings = []): void;
 
     /**
+     * Adds a field to upload a picture: PNG, JPEG, WebP or SVG, 2 MB at most, and a button to remove it below all the
+     * fields. The module stores the file with the plan. {@see ExtensionHook::settings()} gets its id and its size in
+     * pixels, null without a picture. The page "topology/picture" with this id is the picture, for all who may see
+     * the plan.
+     *
+     * @param array<string, mixed> $options As for a form of ipl
+     * @param array<string, mixed> $settings What is stored, see {@see Item::$settings}
+     *
+     * @return ?array{id: string, width: int, height: int} The picture as it will be saved, for fields that need one
+     */
+    public function addPicture(string $name, array $options = [], array $settings = []): ?array;
+
+    /**
      * Adds a line of text between the fields
      */
     public function addHint(string $text): void;

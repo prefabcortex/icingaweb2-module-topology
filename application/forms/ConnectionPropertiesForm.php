@@ -92,7 +92,7 @@ final class ConnectionPropertiesForm extends Form
                 ...$this->trendColumns()
             ], ['id = ?' => $this->connection->id]);
             $this->saveValues($db, 'connection_id', $this->connection->id);
-            $this->saveSections($db);
+            $this->saveSections($db, $this->connection->plan_id);
         });
     }
 

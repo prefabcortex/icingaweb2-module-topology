@@ -208,6 +208,7 @@ has none. The text is never read as HTML.
 | `addServiceGroup($name, $options)` | Search for a service group |
 | `addIcon($name, $options)` | Search for an icon, with a preview. It has a label already. |
 | `addMeter($name, $options, $settings)` | A value on a [scale](#a-value-on-a-scale), five fields |
+| `addPicture($name, $options, $settings)` | Upload of a [picture](#a-picture) |
 | `addHint($text)` | No field, a line of text between them |
 | `value($name)` | What a field holds now |
 | `sent($name)` | What the form was just sent with, also before the field is added |
@@ -267,6 +268,30 @@ $reading = $readings->get($item->settings['value'] ?? '')?->tuned($item->setting
 $reading?->part();     // on the scale the user set
 $reading?->level();    // by the thresholds the user set
 ```
+
+### A picture
+
+`addPicture()` takes a PNG, JPEG, WebP or SVG of 2 MB at most, and adds a button to remove it once there is one, below
+all the fields of the extension. It returns the picture as it will be saved, null without one: only then add the fields
+that need one.
+
+```php
+$picture = $section->addPicture('photo', ['label' => $this->translate('Photo')], $item->settings);
+```
+
+The module stores the file with the plan, the settings have only `['id' => …, 'width' => …, 'height' => …]`, its size in
+pixels. So it is copied and deleted with the plan, undo and the snapshots bring it back, and none of them gets big. The
+script loads it from an address of the module, that sends it only to those who may see the plan:
+
+```php
+if (isset($item->settings['photo'])) {
+    $url = Url::fromPath('topology/picture', ['id' => $item->settings['photo']['id']]);
+    $item->content(['url' => $url->getAbsoluteUrl()]);
+}
+```
+
+Only load it as an image, like with `new Image()`. An SVG can have scripts: an image never runs them, and opened itself
+the file is a download.
 
 ## Menu entries
 

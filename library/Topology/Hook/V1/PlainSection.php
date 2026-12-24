@@ -18,6 +18,9 @@ final class PlainSection implements Section
     /** @var list<string> */
     private array $hints = [];
 
+    /** @var array<string, ?array{id: string, width: int, height: int}> */
+    private array $pictures = [];
+
     /**
      * @param array<string, mixed> $sent What the form is sent with
      */
@@ -97,6 +100,23 @@ final class PlainSection implements Section
         }
     }
 
+    /**
+     * Nothing is uploaded, it is sent as it would be stored
+     *
+     * @param array<string, mixed> $options
+     * @param array<string, mixed> $settings
+     *
+     * @return ?array{id: string, width: int, height: int}
+     */
+    public function addPicture(string $name, array $options = [], array $settings = []): ?array
+    {
+        /** @var ?array{id: string, width: int, height: int} $picture */
+        $picture = $this->sent($name) ?? $settings[$name] ?? null;
+        $this->pictures[$name] = $picture;
+
+        return $picture;
+    }
+
     public function addHint(string $text): void
     {
         $this->hints[] = $text;
@@ -125,7 +145,7 @@ final class PlainSection implements Section
      */
     public function names(): array
     {
-        return array_map(strval(...), array_keys($this->form->getElements()));
+        return array_map(strval(...), array_keys([...$this->pictures, ...$this->form->getElements()]));
     }
 
     /**
@@ -135,7 +155,7 @@ final class PlainSection implements Section
     {
         $this->form->ensureAssembled();
 
-        return $this->form->getValues();
+        return [...$this->pictures, ...$this->form->getValues()];
     }
 
     /**

@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Common;
 
+use Icinga\Module\Topology\Tests\Common\FormTest;
+use ipl\Html\FormElement\FileElement;
 use ipl\Validator\CallbackValidator;
 use ipl\Validator\StringLengthValidator;
 use ipl\Web\Compat\CompatForm;
 use ipl\Web\Url;
+use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * Icinga sets the translation domain for controllers only, forms would look in "icinga"
+ *
+ * @see FormTest
  */
 abstract class Form extends CompatForm
 {
@@ -18,6 +23,38 @@ abstract class Form extends CompatForm
     private const MAX_POSITIONS = 1_000_000;
 
     protected ?string $translationDomain = 'topology';
+
+    public function handleRequest(ServerRequestInterface $request): static
+    {
+        parent::handleRequest($request);
+        if ($this->isDropped()) {
+            $this->addMessage($this->tooBig());
+            $this->onError();
+        }
+
+        return $this;
+    }
+
+    /**
+     * A form that PHP dropped is shown as if it was not sent, with a message
+     */
+    public function hasBeenSent(): bool
+    {
+        return parent::hasBeenSent() && ! $this->isDropped();
+    }
+
+    /**
+     * The message for a file that is too big for the server
+     */
+    public function tooBig(): string
+    {
+        $limit = (new FileElement('file'))->getDefaultMaxFileSize();
+
+        return sprintf(
+            $this->translate('The file is too big, the server takes %s MB at most'),
+            round($limit / 1024 ** 2, 1)
+        );
+    }
 
     /**
      * The options of a "suggestion" field for an icon, properties.js shows a preview in it
@@ -120,5 +157,17 @@ abstract class Form extends CompatForm
         $session = is_array($sent) ? $sent['session'] ?? null : null;
 
         return is_string($session) ? $session : null;
+    }
+
+    /**
+     * Whether it was bigger than post_max_size, PHP drops all of it then
+     */
+    private function isDropped(): bool
+    {
+        $request = $this->getRequest();
+        $length = $request?->getServerParams()['CONTENT_LENGTH'] ?? null;
+
+        return $request?->getMethod() === 'POST' && $request->getParsedBody() === []
+            && is_numeric($length) && $length > ini_parse_quantity((string) ini_get('post_max_size'));
     }
 }

@@ -204,7 +204,9 @@ version there, and into a new file for both databases, named after the next vers
 Other modules extend the plans through `library/Topology/Hook/V1`, see [Extending](doc/04-Extending.md). What
 they may rely on is only in that folder: keep its classes compatible, a breaking change is a new `Hook/V2` next
 to it. `library/Topology/Extension` is our side of it: it calls the hooks, catches what they throw and stores
-their settings. The looks are drawn in `public/js/looks.js`, a new look needs a method in
+their settings. `Picture.php` there stores what users upload, once for each plan by the hash of its content: the
+settings, snapshots and steps of undo have only the hash. When a picture is uploaded, those of the plan that none of
+them has anymore are deleted. The looks are drawn in `public/js/looks.js`, a new look needs a method in
 `Hook/V1/Look.php`, its drawing there and a test in `test/js/looks.spec.js`.
 
 The scripts of extensions get the interface of `public/js/extension.js`. It is described for them in

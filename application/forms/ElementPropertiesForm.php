@@ -153,7 +153,7 @@ final class ElementPropertiesForm extends Form
                 $this->saveValues($db, 'element_id', $this->element->id);
             }
 
-            $this->saveSections($db);
+            $this->saveSections($db, $this->element->plan_id);
         });
     }
 

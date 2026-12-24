@@ -150,6 +150,18 @@ CREATE TABLE undo_step (
   CONSTRAINT fk_undo_step_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- The pictures users upload in fields of extensions, see Picture.php. The settings, snapshots and steps have only the id.
+CREATE TABLE picture (
+  plan_id int unsigned NOT NULL,
+  id varchar(64) NOT NULL COMMENT 'the SHA-256 of the file',
+  type varchar(32) NOT NULL COMMENT 'like image/png',
+  content mediumtext NOT NULL COMMENT 'the file as Base64',
+
+  PRIMARY KEY (plan_id, id),
+  KEY idx_picture_id (id),
+  CONSTRAINT fk_picture_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
 -- The version of the schema, for Configuration > Migrations
 CREATE TABLE topology_schema (
   id int unsigned NOT NULL AUTO_INCREMENT,

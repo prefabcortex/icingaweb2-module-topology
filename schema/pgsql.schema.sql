@@ -166,6 +166,19 @@ CREATE TABLE undo_step (
 
 CREATE INDEX idx_undo_step_plan ON undo_step (plan_id);
 
+-- The pictures users upload in fields of extensions, see Picture.php. The settings, snapshots and steps have only the id.
+CREATE TABLE picture (
+  plan_id integer NOT NULL,
+  id varchar(64) NOT NULL, -- the SHA-256 of the file
+  type varchar(32) NOT NULL, -- like image/png
+  content text NOT NULL, -- the file as Base64
+
+  CONSTRAINT pk_picture PRIMARY KEY (plan_id, id),
+  CONSTRAINT fk_picture_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_picture_id ON picture (id);
+
 -- The version of the schema, for Configuration > Migrations
 CREATE TABLE topology_schema (
   id serial NOT NULL,

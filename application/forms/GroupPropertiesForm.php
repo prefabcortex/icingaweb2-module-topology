@@ -48,7 +48,7 @@ final class GroupPropertiesForm extends Form
                 'label' => $this->value('label'),
                 'icon'  => $this->nullable('icon')
             ], ['id = ?' => $this->group->id]);
-            $this->saveSections($db);
+            $this->saveSections($db, $this->group->plan_id);
         });
     }
 }

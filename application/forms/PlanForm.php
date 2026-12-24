@@ -118,7 +118,7 @@ final class PlanForm extends Form
             $id = $this->id;
             $this->db->transaction(function (Connection $db) use ($id): void {
                 $db->update('plan', ['name' => $this->value('name')], ['id = ?' => $id]);
-                $this->saveSections($db);
+                $this->saveSections($db, $id);
             });
         }
     }

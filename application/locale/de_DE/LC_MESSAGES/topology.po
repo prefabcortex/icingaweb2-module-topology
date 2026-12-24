@@ -44,6 +44,11 @@ msgstr "Topologie"
 msgid "Unknown plan"
 msgstr "Unbekannter Plan"
 
+#: application/controllers/PictureController.php
+#: library/Topology/Access/ChecksAccess.php
+msgid "Not found"
+msgstr "Nicht gefunden"
+
 #: application/controllers/PlanController.php application/forms/PlanForm.php
 #: library/Topology/Widget/PlanActions.php
 msgid "Copy plan"
@@ -308,13 +313,14 @@ msgstr ""
 "Nur die Pläne mit diesen Namen anzeigen, durch Kommas getrennt, * steht für "
 "beliebigen Text"
 
-#: library/Topology/Access/ChecksAccess.php
-msgid "Not found"
-msgstr "Nicht gefunden"
-
 #: library/Topology/Common/Form.php
 msgid "Icon"
 msgstr "Icon"
+
+#: library/Topology/Common/Form.php
+#, php-format
+msgid "The file is too big, the server takes %s MB at most"
+msgstr "Die Datei ist zu groß, der Server nimmt höchstens %s MB"
 
 #: library/Topology/Common/Form.php
 msgid "The name of a Font Awesome icon, type to search, like server"
@@ -377,8 +383,27 @@ msgid "Critical from"
 msgstr "Kritisch ab"
 
 #: library/Topology/Extension/FormSection.php
+msgid ""
+"It must be a PNG, JPEG, WebP or SVG with at most 2 MB and 10000 pixels a side"
+msgstr ""
+"Es muss ein PNG, JPEG, WebP oder SVG mit höchstens 2 MB und 10000 Pixeln pro "
+"Seite sein"
+
+#: library/Topology/Extension/FormSection.php
 msgid "Minimum"
 msgstr "Minimum"
+
+#: library/Topology/Extension/FormSection.php
+msgid "PNG, JPEG, WebP or SVG, 2 MB at most"
+msgstr "PNG, JPEG, WebP oder SVG, höchstens 2 MB"
+
+#: library/Topology/Extension/FormSection.php
+msgid "Picture"
+msgstr "Bild"
+
+#: library/Topology/Extension/FormSection.php
+msgid "Remove the picture"
+msgstr "Bild entfernen"
 
 #: library/Topology/Extension/FormSection.php
 msgid "There is no such group"

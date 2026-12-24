@@ -41,6 +41,7 @@ trait Sections
                 foreach ($hooks as $hook) {
                     $section = new FormSection($this, $objects, $module, $hook->label());
                     $hook->fields($section, $own);
+                    $section->finish();
                     $sections[] = [$hook, $section, $own];
                 }
 
@@ -55,14 +56,14 @@ trait Sections
     /**
      * Stores what the fields of each extension hold. An extension that fails keeps what it had stored.
      */
-    protected function saveSections(Connection $db): void
+    protected function saveSections(Connection $db, int $planId): void
     {
         foreach ($this->sections as $module => $sections) {
             $item = $sections[0][2];
             $settings = [];
             try {
                 foreach ($sections as [$hook, $section]) {
-                    $settings = [...$settings, ...$hook->settings($section->values(), $item)];
+                    $settings = [...$settings, ...$hook->settings($section->save($db, $planId), $item)];
                 }
             } catch (Throwable $throwable) {
                 Logger::error('The extension %s of the topology module failed: %s', $module, $throwable);

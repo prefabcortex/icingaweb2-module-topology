@@ -7,6 +7,7 @@ namespace Icinga\Module\Topology\Plan;
 use Icinga\Application\Logger;
 use Icinga\Authentication\Auth;
 use Icinga\Exception\Json\JsonDecodeException;
+use Icinga\Module\Topology\Extension\Picture;
 use Icinga\Module\Topology\Hook\V1\ExtensionHook;
 use Icinga\Module\Topology\Model\Connection as ConnectionModel;
 use Icinga\Module\Topology\Model\Element;
@@ -266,6 +267,7 @@ final class Snapshot
                 }
             }
 
+            Picture::copy($db, $planId, $newId);
             foreach ($content['element_group'] as $group) {
                 if ($group['parent_id'] === null) {
                     continue;

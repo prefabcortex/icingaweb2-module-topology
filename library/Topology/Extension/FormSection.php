@@ -17,9 +17,11 @@ use InvalidArgumentException;
 use ipl\Html\Contract\FormElement;
 use ipl\Html\Html;
 use ipl\I18n\Translation;
+use ipl\Sql\Connection;
 use ipl\Stdlib\Filter;
 use ipl\Validator\CallbackValidator;
 use ipl\Web\Url;
+use Psr\Http\Message\UploadedFileInterface;
 
 /**
  * The fields of one extension in a properties form. In the form they have the name of the module in front, so
@@ -31,6 +33,12 @@ final class FormSection implements Section
 
     /** @var list<string> The names of its fields, as the extension gave them */
     private array $names = [];
+
+    /** @var array<string, array{sent: ?Picture, stored: mixed}> What was uploaded and what was there, by field */
+    private array $pictures = [];
+
+    /** @var list<string> The fields of the pictures that are there */
+    private array $removable = [];
 
     private bool $headed = false;
 
@@ -153,6 +161,74 @@ final class FormSection implements Section
         }
     }
 
+    /**
+     * @param array<string, mixed> $options
+     * @param array<string, mixed> $settings
+     *
+     * @return ?array{id: string, width: int, height: int}
+     */
+    public function addPicture(string $name, array $options = [], array $settings = []): ?array
+    {
+        $file = $this->sent($name);
+        $sent = $file instanceof UploadedFileInterface && $file->getError() === UPLOAD_ERR_OK
+            ? Picture::read((string) $file->getStream())
+            : null;
+        $validators = $options['validators'] ?? [];
+        $this->add('file', $name, [
+            'label'       => $this->translate('Picture'),
+            'description' => $this->translate('PNG, JPEG, WebP or SVG, 2 MB at most'),
+            'accept'      => '.png,.jpg,.jpeg,.webp,.svg',
+            ...$options,
+            'validators'  => [
+                new CallbackValidator(function (mixed $value, CallbackValidator $validator) use ($sent): bool {
+                    if ($value === null || $sent instanceof Picture) {
+                        return true;
+                    }
+
+                    $validator->addMessage(
+                        $value instanceof UploadedFileInterface && $value->getError() === UPLOAD_ERR_INI_SIZE
+                            ? $this->form->tooBig()
+                            : $this->translate(
+                                'It must be a PNG, JPEG, WebP or SVG with at most 2 MB and 10000 pixels a side'
+                            )
+                    );
+
+                    return false;
+                }),
+                ...(is_array($validators) ? $validators : [])
+            ]
+        ]);
+        $stored = $this->sent("{$name}_remove") === null ? $settings[$name] ?? null : null;
+        $this->pictures[$name] = ['sent' => $sent, 'stored' => $stored];
+        /** @var ?array{id: string, width: int, height: int} $picture */
+        $picture = $sent?->stored() ?? $stored;
+        if ($picture !== null) {
+            $this->removable[] = $name;
+        }
+
+        return $picture;
+    }
+
+    /**
+     * Once the extension has added its fields: a button for each picture to remove it, below all of them. It is not
+     * an element of the form, which would then only save when a button is pressed.
+     */
+    public function finish(): void
+    {
+        if ($this->removable !== []) {
+            // Enter presses the first button of a form. This one is not to be seen and only saves.
+            $this->form->addHtml(Html::tag('input', ['type' => 'submit', 'class' => 'primary-submit-btn-duplicate']));
+        }
+
+        foreach ($this->removable as $name) {
+            $button = $this->form->createElement('submit', $this->field("{$name}_remove"), [
+                'label' => $this->translate('Remove the picture'),
+                'class' => 'btn-remove'
+            ]);
+            $this->form->addHtml(Html::tag('div', ['class' => 'control-group form-controls'], $button));
+        }
+    }
+
     public function addHint(string $text): void
     {
         $this->heading();
@@ -170,11 +246,19 @@ final class FormSection implements Section
     }
 
     /**
+     * Stores the pictures that were uploaded
+     *
      * @return array<string, mixed> The values of its fields, by the names the extension gave them
      */
-    public function values(): array
+    public function save(Connection $db, int $planId): array
     {
-        return array_combine($this->names, array_map($this->value(...), $this->names));
+        $values = array_combine($this->names, array_map($this->value(...), $this->names));
+        foreach ($this->pictures as $name => ['sent' => $sent, 'stored' => $stored]) {
+            $sent?->save($db, $planId);
+            $values[$name] = $sent?->stored() ?? $stored;
+        }
+
+        return $values;
     }
 
     /**
