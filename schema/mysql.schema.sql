@@ -109,6 +109,20 @@ CREATE TABLE snapshot (
   CONSTRAINT fk_snapshot_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- What undo and redo go back to in the edit mode, see Snapshot.php
+CREATE TABLE undo_step (
+  id int unsigned NOT NULL AUTO_INCREMENT,
+  plan_id int unsigned NOT NULL,
+  ctime bigint unsigned NOT NULL COMMENT 'Unix time in milliseconds',
+  session varchar(64) NOT NULL COMMENT 'the edit session, only that one can undo it',
+  redo enum('n', 'y') NOT NULL DEFAULT 'n',
+  content mediumtext NOT NULL COMMENT 'JSON, the rows of the plan by table, as in snapshot',
+
+  PRIMARY KEY (id),
+  KEY idx_undo_step_plan (plan_id),
+  CONSTRAINT fk_undo_step_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
 -- The version of the schema, for Configuration > Migrations
 CREATE TABLE topology_schema (
   id int unsigned NOT NULL AUTO_INCREMENT,

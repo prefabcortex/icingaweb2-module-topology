@@ -126,6 +126,21 @@ CREATE TABLE snapshot (
 
 CREATE INDEX idx_snapshot_plan ON snapshot (plan_id);
 
+-- What undo and redo go back to in the edit mode, see Snapshot.php
+CREATE TABLE undo_step (
+  id serial NOT NULL,
+  plan_id integer NOT NULL,
+  ctime bigint NOT NULL, -- Unix time in milliseconds
+  session varchar(64) NOT NULL, -- the edit session, only that one can undo it
+  redo varchar(1) NOT NULL DEFAULT 'n' CHECK (redo IN ('n', 'y')),
+  content text NOT NULL, -- JSON, the rows of the plan by table, as in snapshot
+
+  CONSTRAINT pk_undo_step PRIMARY KEY (id),
+  CONSTRAINT fk_undo_step_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_undo_step_plan ON undo_step (plan_id);
+
 -- The version of the schema, for Configuration > Migrations
 CREATE TABLE topology_schema (
   id serial NOT NULL,

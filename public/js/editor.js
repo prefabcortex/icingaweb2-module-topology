@@ -44,6 +44,14 @@ define([
         backspace: 'delete'
     };
 
+    // What has an undo of its own
+    const TYPED = 'input:not([type=checkbox], [type=radio], [type=button], [type=submit]), textarea,'
+        + ' [contenteditable]';
+
+    // The same for the keys with Ctrl, and Shift
+    /** @type {Object<string, string>} */
+    const STEPS = { z: 'undo', 'shift+z': 'redo', y: 'redo' };
+
     /**
      * The edit mode: what is dragged moves and may change its group, the places are saved for everyone, hosts can be
      * dropped onto the plan, and what is marked can be changed. module.js creates it when the edit mode starts.
@@ -71,6 +79,9 @@ define([
             // The field the properties focus when they show, like "info" after a click above an element
             /** @type {?string} */
             this.focus = null;
+            // The newest step of undo and redo when each edit session started, those up to it are not its own
+            /** @type {Map<string|undefined, number>} */
+            this.since = new Map();
             // What the list of hosts shows, it is new after each change
             this.hosts = { text: '', group: '' };
 
@@ -79,6 +90,7 @@ define([
             this.on('rendered', '.topology-properties', this.onPropertiesRendered, this);
             this.on('keydown', this.onKey, this);
             this.on('click', '.topology-reset', this.onReset, this);
+            this.on('click', '.topology-undo', this.onUndo, this);
             this.on('submit', '#modal form[action*="/topology/plan/snapshots"]', this.onRestore, this);
             this.on('dragstart', '.topology-host', Hosts.drag, this);
             this.on('input', '.topology-hosts input', Hosts.search, this);
@@ -164,15 +176,19 @@ define([
             /** @type {?HTMLElement} */
             const container = document.querySelector('#col1 > .content > .topology-plan[data-edit]');
             const cy = container && event.data.self.topology.plans.get(container);
-            const { key, ctrlKey, metaKey, altKey, target } = event;
+            const { key, ctrlKey, metaKey, altKey, shiftKey, target } = event;
             const name = (key ?? '').toLowerCase();
-            // Not while typing, and not below a modal
+            const step = ctrlKey || metaKey ? STEPS[(shiftKey ? 'shift+' : '') + name] : null;
+            // Not while typing, not below a modal, and not for a key pressed elsewhere on the page
             if (! container || ! cy || altKey || document.querySelector('#modal.active')
-                || target.closest('input, select, textarea, [contenteditable]')) {
+                || target.closest(step ? TYPED : 'input, select, textarea, [contenteditable]')
+                || (target !== document.body && ! target.closest('#col1, #col2'))) {
                 return;
             }
 
-            if (ctrlKey || metaKey) {
+            if (step) {
+                event.data.self.step(step);
+            } else if (ctrlKey || metaKey) {
                 if (name !== 'a') {
                     return;
                 }
@@ -206,6 +222,14 @@ define([
         }
 
         /**
+         * @param {JQuery.TriggeredEvent} event
+         */
+        onUndo(event)
+        {
+            event.data.self.step(event.currentTarget.dataset.action);
+        }
+
+        /**
          * A snapshot is restored, then the plan loads again
          *
          * @param {JQuery.TriggeredEvent} event
@@ -213,6 +237,32 @@ define([
         onRestore(event)
         {
             event.data.self.topology.forget();
+        }
+
+        /**
+         * Undo or redo, if its button is enabled
+         *
+         * @param {string} action
+         */
+        step(action)
+        {
+            // A click leaves the field that was typed in, that change is saved and shown first
+            const { col1, 'topology-properties': properties } = this.icinga.loader.requests;
+            const pending = [properties, col1].find(request => request?.state() === 'pending');
+            if (pending) {
+                pending.always(() => setTimeout(() => this.step(action)));
+                return;
+            }
+
+            const button = document.querySelector(`#col1 .topology-undo[data-action="${action}"]:not(:disabled)`);
+            const container = button && this.topology.drawn(button)?.container();
+            if (! container) {
+                return;
+            }
+
+            const { session } = container.dataset;
+            const form = /** @type {HTMLFormElement} */ (container.parentElement?.querySelector('.topology-step'));
+            this.topology.submit(container, form, { step: action, session }, () => this.topology.forget());
         }
 
         /**
@@ -230,6 +280,14 @@ define([
             const form = /** @type {HTMLFormElement} */ (
                 container.parentElement?.querySelector('.topology-layout')
             );
+            const { session } = container.dataset;
+            const [undo, redo] = /** @type {HTMLButtonElement[]} */ (['undo', 'redo'].map(
+                action => container.parentElement?.querySelector(`.topology-undo[data-action=${action}]`)
+            ));
+            const newest = [undo, redo].map(button => Number(button.dataset.step));
+            const since = this.since.get(session) ?? Math.max(...newest);
+            this.since.set(session, since);
+            [undo, redo].forEach((button, i) => { button.disabled = newest[i] <= since; });
             /** @param {cytoscape.EventObject} [event] */
             const store = event => {
                 // Opening the plan lays it out, that is no change
@@ -237,8 +295,12 @@ define([
                 topology.send(container, form, {
                     view,
                     positions: JSON.stringify(placed()),
-                    ...(change ? { session: container.dataset.session } : {})
-                }).catch(() => {});
+                    ...(change ? { session } : {})
+                }).then(() => {
+                    if (change) {
+                        undo.disabled = false;
+                    }
+                }, () => {});
             };
             cy.on('layoutstop', store);
 
@@ -355,6 +417,14 @@ define([
                     topology.show(container, url);
                 }
             });
+
+            // Restoring a snapshot is a change of this edit session too
+            const snapshots = /** @type {HTMLAnchorElement} */ (
+                container.parentElement?.querySelector('.topology-snapshots')
+            );
+            const restore = new URL(snapshots.href);
+            restore.searchParams.set('session', session ?? '');
+            snapshots.href = restore.pathname + restore.search;
 
             grid(container, cy);
             const add = Hosts.adding(topology, plan);

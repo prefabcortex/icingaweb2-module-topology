@@ -6,11 +6,26 @@ namespace Icinga\Module\Topology\Tests\Plan;
 
 use Icinga\Module\Topology\Plan\Snapshot;
 use ipl\Sql\Connection;
+use PDOStatement;
 use PHPUnit\Framework\TestCase;
 
 final class SnapshotTest extends TestCase
 {
-    public function testAChangeOutsideOfAnEditSessionSavesNothing(): void
+    public function testUndoLeavesAStepOfAnotherSessionAlone(): void
+    {
+        $rows = self::createStub(PDOStatement::class);
+        $rows->method('fetchAll')->willReturn([['id' => 7, 'session' => 'theirs', 'content' => '{}']]);
+        $db = $this->createMock(Connection::class);
+        $db->method('transaction')->willReturnCallback(fn(callable $callback): mixed => $callback($db));
+        $db->method('prepexec')->willReturn($rows);
+        $db->expects(self::never())->method('insert');
+        $db->expects(self::never())->method('update');
+        $db->expects(self::never())->method('delete');
+
+        self::assertFalse(Snapshot::undo($db, 1, 'mine'));
+    }
+
+    public function testAChangeOutsideOfAnEditSessionIsNoStep(): void
     {
         $db = $this->createMock(Connection::class);
         $db->expects(self::never())->method('insert');

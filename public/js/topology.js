@@ -48,7 +48,8 @@ define([
             // Where a plan was before a group collapsed or expanded, see Collapse.toggle()
             /** @type {?Before} */
             this.before = null;
-            // The edit session of each plan, by its id: the server saves a snapshot at its first change
+            // The edit session of each plan, by its id: the server saves a snapshot at its first change, and only the
+            // same session can undo its changes
             /** @type {Map<string|undefined, string>} */
             this.sessions = new Map();
 
@@ -316,6 +317,13 @@ define([
          */
         send(container, form, fields)
         {
+            // A change: undo has to wait for it, then the plan loads again or the editor enables it
+            if (fields.session) {
+                /** @type {NodeListOf<HTMLButtonElement>|undefined} */
+                const steps = container.parentElement?.querySelectorAll('.topology-undo');
+                steps?.forEach(button => { button.disabled = true; });
+            }
+
             const data = new FormData(form);
             for (const [name, value] of Object.entries(fields)) {
                 data.set(name, String(value));

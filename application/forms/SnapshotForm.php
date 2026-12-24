@@ -24,9 +24,13 @@ final class SnapshotForm extends Form
 
     /**
      * @param list<Summary> $snapshots
+     * @param ?string $session The edit session that restores one
      */
-    public function __construct(private readonly Connection $db, private readonly array $snapshots)
-    {
+    public function __construct(
+        private readonly Connection $db,
+        private readonly array $snapshots,
+        private readonly ?string $session
+    ) {
     }
 
     protected function assemble(): void
@@ -84,6 +88,10 @@ final class SnapshotForm extends Form
             return;
         }
 
-        Snapshot::restore($this->db, (int) substr((string) $pressed->getName(), strlen('restore_')));
+        Snapshot::restore(
+            $this->db,
+            (int) substr((string) $pressed->getName(), strlen('restore_')),
+            $this->session
+        );
     }
 }

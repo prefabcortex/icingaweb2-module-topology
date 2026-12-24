@@ -9,8 +9,10 @@ use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Forms\EditForm;
 use Icinga\Module\Topology\Forms\ElementForm;
 use Icinga\Module\Topology\Forms\LayoutForm;
+use Icinga\Module\Topology\Forms\UndoForm;
 use Icinga\Module\Topology\Forms\ViewForm;
 use Icinga\Module\Topology\Plan\Plan;
+use Icinga\Module\Topology\Plan\Snapshot;
 use Icinga\Module\Topology\Plan\View;
 use ipl\Html\Html;
 use ipl\Html\HtmlDocument;
@@ -46,6 +48,7 @@ final class Editor extends HtmlDocument
         /** @var list<Host> $listed */
         $listed = iterator_to_array($hosts, false);
         $plan = ['plan' => $this->id];
+        $steps = Snapshot::steps($this->db, $this->id);
 
         $this->addHtml(
             (new LayoutForm($this->db, $this->id))
@@ -53,6 +56,8 @@ final class Editor extends HtmlDocument
             (new ViewForm($this->db, $this->id))
                 ->populate($this->view->toParams())
                 ->setAction(Url::fromPath('topology/plan/view', $plan)->getAbsoluteUrl()),
+            (new UndoForm($this->db, $this->id))
+                ->setAction(Url::fromPath('topology/plan/undo', $plan)->getAbsoluteUrl()),
             (new EditForm($this->db, $this->id))
                 ->setAction(Url::fromPath('topology/element/change', $plan)->getAbsoluteUrl()),
             (new ElementForm($this->db, $this->id, $this->objects))
@@ -73,17 +78,27 @@ final class Editor extends HtmlDocument
                     'Delete what is marked, a group is dissolved'
                 )),
                 Html::tag('h3', $this->translate('Plan')),
-                Html::tag('p', $this->translate('Each change is saved at once. A snapshot takes you back.')),
+                Html::tag('p', $this->translate(
+                    'Each change is saved at once. Undo takes back the last one, a snapshot goes further back.'
+                )),
+                $this->action('undo', 'rotate-left', $this->translate('Undo'), 'Ctrl+Z', $this->translate(
+                    'Take back the last change of this edit session'
+                ))->setAttribute('class', ['control-button', 'topology-undo'])
+                    ->setAttribute('data-step', (string) $steps['undo']),
+                $this->action('redo', 'rotate-right', $this->translate('Redo'), 'Ctrl+Y', $this->translate(
+                    'Make the change again that was taken back last'
+                ))->setAttribute('class', ['control-button', 'topology-undo'])
+                    ->setAttribute('data-step', (string) $steps['redo']),
                 Html::tag(
                     'button',
                     ['type' => 'button', 'class' => ['control-button', 'topology-reset']],
                     [new Icon('arrows-rotate'), $this->translate('Reset layout')]
                 ),
-                new ModalLink(
+                (new ModalLink(
                     $this->translate('Snapshots'),
                     Url::fromPath('topology/plan/snapshots', $plan),
                     'clock-rotate-left'
-                ),
+                ))->addAttributes(['class' => 'topology-snapshots']),
                 Html::tag('h3', $this->translate('Add')),
                 Html::tag('p', $this->translate('Drag one onto the plan, or use the right mouse button there.')),
                 new HostList(
@@ -105,7 +120,8 @@ final class Editor extends HtmlDocument
     }
 
     /**
-     * A button with its key, marking.js enables it when the change fits what is marked
+     * A button with its key. The JavaScript enables it: marking.js when the change fits what is marked,
+     * editor.js when there is something to undo or redo.
      */
     private function action(string $action, string $icon, string $label, string $key, string $title): HtmlElement
     {

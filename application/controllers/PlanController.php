@@ -11,6 +11,7 @@ use Icinga\Module\Topology\Common\HandlesForms;
 use Icinga\Module\Topology\Forms\PlanDeleteForm;
 use Icinga\Module\Topology\Forms\PlanForm;
 use Icinga\Module\Topology\Forms\SnapshotForm;
+use Icinga\Module\Topology\Forms\UndoForm;
 use Icinga\Module\Topology\Forms\ViewForm;
 use Icinga\Module\Topology\Plan\Snapshot;
 use Icinga\Module\Topology\Widget\PlanActions;
@@ -75,7 +76,7 @@ final class PlanController extends CompatController
         $db = Database::get();
 
         $this->setTitle($this->translate('Snapshots'));
-        $this->show((new SnapshotForm($db, Snapshot::of($db, $plan->id)))->on(
+        $this->show((new SnapshotForm($db, Snapshot::of($db, $plan->id), $this->editSession()))->on(
             FormContract::ON_SUBMIT,
             fn() => $this->redirectNow(Url::fromPath('topology', ['plan' => $plan->id, 'edit' => 1]))
         ));
@@ -89,6 +90,16 @@ final class PlanController extends CompatController
         $plan = $this->editablePlan();
 
         $this->saveAndAnswer(new ViewForm(Database::get(), $plan->id), 'Invalid view');
+    }
+
+    /**
+     * Takes back the last change or makes it again, sent by editor.js, see {@see UndoForm}
+     */
+    public function undoAction(): void
+    {
+        $plan = $this->editablePlan();
+
+        $this->saveAndAnswer(new UndoForm(Database::get(), $plan->id), 'Invalid step');
     }
 
     /**

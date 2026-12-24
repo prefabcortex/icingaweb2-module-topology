@@ -1,9 +1,11 @@
 const { test, expect } = require('@playwright/test');
 const {
-  element, group, connection, draw, frame, labelBox, centre, drag, sent, marked, mark, enabled
+  element, group, connection, draw, frame, labelBox, centre, drag, sent, loaded, marked, mark, enabled
 } = require('./plan');
 
 const web = id => element(id, { label: `web0${id}` });
+// An edit session with something to undo and to redo
+const changed = { edit: true, steps: { undo: 1, redo: 2 }, since: 0 };
 
 // Starts or leaves the edit mode: a new container takes the place of the old one
 const toggle = page => page.evaluate(() => {
@@ -156,6 +158,92 @@ test('Delete and Backspace delete what is marked', async ({ page }) => {
   expect(await sent(page)).toMatchObject([{ change: 'delete' }, { change: 'delete' }]);
 });
 
+for (const [keys, step] of [
+  ['Control+z', 'undo'], ['Control+Shift+z', 'redo'], ['Control+y', 'redo'], ['Meta+z', 'undo']
+]) {
+  test(`${keys} does the ${step}, then the plan loads again`, async ({ page }) => {
+    await draw(page, [web(1)], changed);
+    const session = await page.evaluate(() => document.querySelector('.topology-plan').dataset.session);
+    await page.keyboard.press(keys);
+
+    expect(await sent(page, '/undo')).toEqual([{ step, session }]);
+    await expect.poll(() => loaded(page)).toContain('/topology?plan=1');
+  });
+}
+
+test('the buttons undo and redo, one at a time', async ({ page }) => {
+  await draw(page, [web(1)], changed);
+  await page.locator('[data-action=redo]').click();
+  await page.keyboard.press('Control+z');
+
+  expect(await sent(page, '/undo')).toMatchObject([{ step: 'redo' }]);
+  await expect(page.locator('.topology-undo:disabled')).toHaveCount(2);
+});
+
+test('without a step the keys send nothing', async ({ page }) => {
+  await draw(page, [web(1)], { edit: true });
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+y');
+
+  expect(await sent(page, '/undo')).toEqual([]);
+});
+
+test('an edit session undoes only what was changed since it started', async ({ page }) => {
+  await draw(page, [web(1)], { edit: true, steps: { undo: 4, redo: 5 } });
+  await expect(page.locator('.topology-undo:disabled')).toHaveCount(2);
+
+  // The plan loads again after a change, with the steps the server has then
+  const reload = (undo, redo) => page.evaluate(([undo, redo]) => {
+    document.querySelector('[data-action=undo]').dataset.step = undo;
+    document.querySelector('[data-action=redo]').dataset.step = redo;
+    const container = document.querySelector('.topology-plan');
+    const fresh = container.cloneNode();
+    container.replaceWith(fresh);
+    window.topology.draw(fresh);
+  }, [undo, redo]);
+  await reload(6, 0);
+  await expect(page.locator('[data-action=undo]')).toBeEnabled();
+  await expect(page.locator('[data-action=redo]')).toBeDisabled();
+
+  await reload(4, 7);
+  await expect(page.locator('[data-action=undo]')).toBeDisabled();
+  await expect(page.locator('[data-action=redo]')).toBeEnabled();
+});
+
+for (const field of ['<select><option>Box</option></select>', '<input type="checkbox">']) {
+  test(`Ctrl+Z undoes the last change also in ${field}, other keys do nothing there`, async ({ page }) => {
+    await draw(page, [web(1)], changed);
+    await mark(page, 'element:1');
+    await page.evaluate(field => document.querySelector('.topology-properties').innerHTML = field, field);
+    const input = page.locator('.topology-properties > *');
+    await input.press('Delete');
+    await input.press('Control+z');
+
+    expect(await sent(page)).toEqual([]);
+    expect(await sent(page, '/undo')).toMatchObject([{ step: 'undo' }]);
+  });
+}
+
+test('Ctrl+Z in a field is that of the browser', async ({ page }) => {
+  await draw(page, [web(1)], changed);
+  await page.evaluate(() => document.querySelector('.topology-properties').innerHTML = '<input>');
+  const input = page.locator('.topology-properties input');
+  await input.pressSequentially('web');
+  await input.press('Control+z');
+
+  await expect(input).toHaveValue('');
+  expect(await sent(page, '/undo')).toEqual([]);
+});
+
+test('after a drag there is something to undo and nothing to redo', async ({ page }) => {
+  await draw(page, [web(1)], { ...changed, positions: { 'element:1': { x: 100, y: 50 } } });
+  const from = centre(await frame(page, 'element:1'));
+  await drag(page, from, { x: from.x + 90, y: from.y + 70 });
+
+  await expect(page.locator('[data-action=undo]')).toBeEnabled();
+  await expect(page.locator('[data-action=redo]')).toBeDisabled();
+});
+
 test('several dragged together are saved at once', async ({ page }) => {
   await draw(page, [web(1), web(2)], {
     edit: true, positions: { 'element:1': { x: 100, y: 50 }, 'element:2': { x: 100, y: 250 } }
@@ -168,6 +256,30 @@ test('several dragged together are saved at once', async ({ page }) => {
   expect(await sent(page)).toEqual([]);
 });
 
+test('undo waits until a change of the properties is shown', async ({ page }) => {
+  await draw(page, [web(1)], changed);
+  await page.evaluate(() => {
+    const saving = $.Deferred();
+    window.icinga.loader.requests['topology-properties'] = saving;
+    window.saved = () => saving.resolve();
+  });
+  await page.keyboard.press('Control+z');
+  expect(await sent(page, '/undo')).toEqual([]);
+
+  await page.evaluate(() => window.saved());
+  await expect.poll(() => sent(page, '/undo')).toMatchObject([{ step: 'undo' }]);
+});
+
+test('undo forgets the places this browser knows', async ({ page }) => {
+  await draw(page, [group(1, { label: 'DMZ' }), web(1, { parent: 1 })], {
+    ...changed, positions: { 'element:1': { x: 100, y: 50 }, 'group:1:corner': { x: 500, y: 400 } }
+  });
+  await page.keyboard.press('Control+z');
+
+  await expect.poll(() => page.evaluate(() => [...window.topology.views.values()].map(view => view.positions)))
+    .toEqual([{}]);
+});
+
 test('restoring a snapshot forgets the places this browser knows', async ({ page }) => {
   await draw(page, [web(1)], { edit: true, positions: { 'element:1': { x: 100, y: 50 } } });
   await page.evaluate(() => {
@@ -178,6 +290,15 @@ test('restoring a snapshot forgets the places this browser knows', async ({ page
   });
 
   expect(await page.evaluate(() => [...window.topology.views.values()].map(view => view.positions))).toEqual([{}]);
+});
+
+test('restoring a snapshot is part of the edit session', async ({ page }) => {
+  await draw(page, [web(1)], { edit: true });
+  const session = await page.evaluate(() => document.querySelector('.topology-plan').dataset.session);
+  const href = await page.locator('.topology-snapshots').getAttribute('href');
+
+  // Icinga opens a modal only for a relative URL
+  expect(href).toBe(`/snapshots?plan=1&session=${session}`);
 });
 
 test('keys do nothing while typing in a field', async ({ page }) => {

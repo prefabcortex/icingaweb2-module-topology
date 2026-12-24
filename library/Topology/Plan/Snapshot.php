@@ -21,7 +21,8 @@ use UnexpectedValueException;
  * @phpstan-type Content array{plan: Row, element_group: Rows, element: Rows,
  *     connection: Rows, shown_value: Rows, layout: Rows}
  *
- * A plan at some time: all its rows with their ids, to jump back to it
+ * A plan at some time: all its rows with their ids, to jump back to it. The steps of undo and redo are the same, in a
+ * table of their own.
  *
  * @see SnapshotTest
  */
@@ -29,6 +30,12 @@ final class Snapshot
 {
     /** How many are kept for each plan */
     private const KEEP = 10;
+
+    /** How many steps of undo are kept for each plan */
+    private const STEPS = 50;
+
+    /** After how many milliseconds the steps of another edit session are dropped */
+    private const STEP_AGE = 24 * 60 * 60 * 1000;
 
     /** The columns of the plan that are its view, not its name */
     private const VIEW = ['worst', 'focus', 'highlight', 'line_style', 'direction', 'collapse'];
@@ -52,7 +59,8 @@ final class Snapshot
     ];
 
     /**
-     * Saves the plan before the first change of an edit session, topology.js sends the same "session" with all of them
+     * Saves the plan before a change: as a step of undo, and as a snapshot before the first one of an edit session.
+     * topology.js sends the same "session" with all of them.
      *
      * @param ?string $session None if the change is not of an edit session, then nothing is saved
      */
@@ -62,11 +70,56 @@ final class Snapshot
             'SELECT 1 FROM snapshot WHERE plan_id = ? AND session = ?',
             [$planId, $session]
         ) !== false;
-        if ($session === null || $session === '' || $taken()) {
+        if ($session === null || $session === '') {
             return;
         }
 
-        self::take($db, $planId, $session);
+        if (! $taken()) {
+            self::take($db, $planId, $session);
+        }
+
+        self::addStep($db, $planId, $session);
+    }
+
+    /**
+     * The ids of the newest steps of a plan to undo and to redo, of any edit session, 0 if there is none
+     *
+     * @return array{undo: int, redo: int}
+     */
+    public static function steps(Connection $db, int $planId): array
+    {
+        /** @var array<string, int|string> $newest */
+        $newest = $db->fetchPairs('SELECT redo, MAX(id) FROM undo_step WHERE plan_id = ? GROUP BY redo', [$planId]);
+
+        return ['undo' => (int) ($newest['n'] ?? 0), 'redo' => (int) ($newest['y'] ?? 0)];
+    }
+
+    /**
+     * Takes back the last change of a plan, or makes the last one taken back again
+     *
+     * @return bool False if there is none or it is of another edit session, then nothing changes
+     */
+    public static function undo(Connection $db, int $planId, string $session, bool $redo = false): bool
+    {
+        /** @var bool */
+        return $db->transaction(function (Connection $db) use ($planId, $session, $redo): bool {
+            // Two at once would take the same step
+            self::row($db, 'SELECT id FROM plan WHERE id = ? FOR UPDATE', [$planId]);
+            $step = self::row(
+                $db,
+                'SELECT id, session, content FROM undo_step WHERE plan_id = ? AND redo = ? ORDER BY id DESC LIMIT 1',
+                [$planId, $redo ? 'y' : 'n']
+            );
+            if ($step === null || $step['session'] !== $session) {
+                return false;
+            }
+
+            self::insertStep($db, $planId, $session, ! $redo);
+            self::write($db, $planId, self::decode((string) $step['content']));
+            $db->delete('undo_step', ['id = ?' => $step['id']]);
+
+            return true;
+        });
     }
 
     /**
@@ -134,10 +187,12 @@ final class Snapshot
 
     /**
      * Replaces the plan with the snapshot, after saving it as it is now
+     *
+     * @param ?string $session The edit session that can undo it
      */
-    public static function restore(Connection $db, int $snapshotId): void
+    public static function restore(Connection $db, int $snapshotId, ?string $session = null): void
     {
-        $db->transaction(function (Connection $db) use ($snapshotId): void {
+        $db->transaction(function (Connection $db) use ($snapshotId, $session): void {
             $row = self::row($db, 'SELECT plan_id, content FROM snapshot WHERE id = ?', [$snapshotId]);
             if ($row === null) {
                 throw new UnexpectedValueException('Unknown snapshot');
@@ -145,6 +200,10 @@ final class Snapshot
 
             $planId = (int) $row['plan_id'];
             self::take($db, $planId);
+            if ($session !== null && $session !== '') {
+                self::addStep($db, $planId, $session);
+            }
+
             self::write($db, $planId, self::decode((string) $row['content']));
         });
     }
@@ -247,6 +306,32 @@ final class Snapshot
         sort($groups, SORT_STRING);
 
         return implode(':', [$direction, ...$groups]);
+    }
+
+    /**
+     * Saves the plan as a step of undo. After a new change there is nothing to redo.
+     */
+    private static function addStep(Connection $db, int $planId, string $session): void
+    {
+        self::insertStep($db, $planId, $session, false);
+        self::dropOldest($db, 'undo_step', $planId, self::STEPS);
+        $db->delete('undo_step', ['plan_id = ?' => $planId, 'redo = ?' => 'y']);
+        $db->delete('undo_step', [
+            'plan_id = ?'  => $planId,
+            'session != ?' => $session,
+            'ctime < ?'    => (int) (microtime(true) * 1000) - self::STEP_AGE
+        ]);
+    }
+
+    private static function insertStep(Connection $db, int $planId, string $session, bool $redo): void
+    {
+        $db->insert('undo_step', [
+            'plan_id' => $planId,
+            'ctime'   => (int) (microtime(true) * 1000),
+            'session' => $session,
+            'redo'    => $redo ? 'y' : 'n',
+            'content' => Json::encode(self::read($db, $planId))
+        ]);
     }
 
     /**

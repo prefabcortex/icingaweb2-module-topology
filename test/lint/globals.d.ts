@@ -18,7 +18,7 @@ interface IcingaApp {
     ui: { isOneColLayout(): boolean, layout1col(): void };
     history: { pushCurrentState(): void };
     loader: {
-        requests: Record<string, { autosubmit?: boolean, state(): string } | undefined>,
+        requests: Record<string, { autosubmit?: boolean, state(): string, always(run: () => void): unknown } | undefined>,
         loadUrl(url: string, target: JQuery): unknown,
         createNotice(severity: string, message: string): void,
         getLinkTargetFor(element: JQuery): JQuery

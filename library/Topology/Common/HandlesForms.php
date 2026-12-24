@@ -56,7 +56,7 @@ trait HandlesForms
     }
 
     /**
-     * The edit session, in the URL of the properties
+     * The edit session, in the URL of the properties and of the snapshots
      */
     private function editSession(): ?string
     {

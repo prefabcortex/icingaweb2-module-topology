@@ -272,6 +272,14 @@ msgstr ""
 "Ein Snapshot ersetzt beim Wiederherstellen den Plan, der aktuelle Stand wird "
 "vorher gesichert."
 
+#: application/forms/UndoForm.php
+msgid ""
+"Nothing was changed: the last change is from another edit session. A "
+"snapshot takes you back."
+msgstr ""
+"Nichts wurde geändert: Die letzte Änderung ist aus einer anderen "
+"Bearbeitung. Ein Snapshot führt zurück."
+
 #: configuration.php
 msgid "Arrange the plans for everyone"
 msgstr "Pläne für alle anordnen"
@@ -392,12 +400,20 @@ msgid "Drag one onto the plan, or use the right mouse button there."
 msgstr "Auf den Plan ziehen oder dort die rechte Maustaste nutzen."
 
 #: library/Topology/Widget/Editor.php
-msgid "Each change is saved at once. A snapshot takes you back."
-msgstr "Jede Änderung wird sofort gespeichert. Ein Snapshot führt zurück."
+msgid ""
+"Each change is saved at once. Undo takes back the last one, a snapshot goes "
+"further back."
+msgstr ""
+"Jede Änderung wird sofort gespeichert. Rückgängig nimmt die letzte zurück, "
+"ein Snapshot führt weiter zurück."
 
 #: library/Topology/Widget/Editor.php
 msgid "Group"
 msgstr "Gruppieren"
+
+#: library/Topology/Widget/Editor.php
+msgid "Make the change again that was taken back last"
+msgstr "Die zuletzt zurückgenommene Änderung wiederholen"
 
 #: library/Topology/Widget/Editor.php
 msgid "Marked"
@@ -415,8 +431,20 @@ msgstr ""
 "Markiertes in eine neue Gruppe legen, wenn es in derselben Gruppe liegt"
 
 #: library/Topology/Widget/Editor.php
+msgid "Redo"
+msgstr "Wiederholen"
+
+#: library/Topology/Widget/Editor.php
 msgid "Reset layout"
 msgstr "Layout zurücksetzen"
+
+#: library/Topology/Widget/Editor.php
+msgid "Take back the last change of this edit session"
+msgstr "Die letzte Änderung dieser Bearbeitung zurücknehmen"
+
+#: library/Topology/Widget/Editor.php
+msgid "Undo"
+msgstr "Rückgängig"
 
 #: library/Topology/Widget/Editor.php
 msgid "Ungroup"

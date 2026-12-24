@@ -49,13 +49,16 @@ function connection(id, source, target, { label, state, tip } = {}) {
 // positions: { 'element:1': { x, y } } instead of the layout by ELK
 // collapse: ids of the groups that are collapsed, focus: only the problems are not faded
 // edit: with the buttons, forms and properties of the edit mode
+// steps: the newest ones on the server, like { undo: 2, redo: 1 }
+// since: the newest step when the edit session started, without it the session starts now
 // name: of the plan, the file of its picture has it
 async function draw(page, elements, {
-  direction = 'right', lines = 'curved', positions, collapse = [], focus = false, edit = false, name = 'Plan'
+  direction = 'right', lines = 'curved', positions, collapse = [], focus = false, edit = false, steps = {}, since,
+  name = 'Plan'
 } = {}) {
   await page.goto('file://' + path.join(__dirname, 'plan.html'));
   await page.evaluate(({
-    elements, direction, lines, layouts, positioned, collapse, focus, edit, name
+    elements, direction, lines, layouts, positioned, collapse, focus, edit, steps, since, name
   }) => {
     const container = document.createElement('div');
     container.className = 'topology-plan';
@@ -81,11 +84,17 @@ async function draw(page, elements, {
         <form class="topology-layout" action="/layout"></form>
         <form class="topology-add" action="/add"></form>
         <form class="topology-view" action="/view"></form>
+        <form class="topology-step" action="/undo"></form>
         <div class="topology-host topology-tool" data-host="" data-here="Add empty element here">
           <i class="icon fa fa-plus"></i>Empty element</div>
         <div class="topology-tools">
           ${button('connect', 'Connect', 'data-disconnect="Disconnect"')}
           ${button('group', 'Group')}${button('ungroup', 'Ungroup')}${button('delete', 'Delete')}
+          <button type="button" class="topology-undo" data-action="undo" data-step="${steps.undo ?? 0}" disabled>
+            Undo</button>
+          <button type="button" class="topology-undo" data-action="redo" data-step="${steps.redo ?? 0}" disabled>
+            Redo</button>
+          <a class="topology-snapshots" href="http://localhost/snapshots?plan=1">Snapshots</a>
         </div>
         <div class="topology-properties" id="properties">Choose one</div>`);
     }
@@ -93,6 +102,11 @@ async function draw(page, elements, {
     content.append(container);
     // Icinga keeps the URL of the page here, toggleGroup() changes it
     $(content.parentElement).data('icingaUrl', '/topology?plan=1');
+
+    if (since !== undefined) {
+      window.topology.sessions.set('1', 'started');
+      window.topology.editor.since.set('started', since);
+    }
 
     const cy = window.topology.draw(container);
     window.cy = cy;
@@ -114,6 +128,8 @@ async function draw(page, elements, {
     collapse: collapse.join(','),
     focus: focus ? '1' : '',
     edit,
+    steps,
+    since,
     name
   });
 }
@@ -160,7 +176,7 @@ function planColor(page, name) {
   }, name);
 }
 
-// The fields of what was sent to a form of the edit mode: '/edit', '/layout', '/add'
+// The fields of what was sent to a form of the edit mode: '/edit', '/layout', '/add', '/undo'
 function sent(page, action = '/edit') {
   return page.evaluate(action => window.sent.filter(({ url }) => url === action).map(({ fields }) => fields), action);
 }

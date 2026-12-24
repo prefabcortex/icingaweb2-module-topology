@@ -39,6 +39,9 @@ The plan does not load again by itself while you edit.
   saved at once. The icon field suggests Font Awesome icons with a preview.
 * The value fields take performance data: `host!service` for all of a service, `host!service!value` for one. Type
   any part of it, they suggest what there is, the services of the element's host first. Pick a suggestion to save it.
+* Undo takes back the last change, Redo makes it again, up to 50 changes. Both only work for changes since you
+  started the edit mode or loaded the page, and not if someone else changed the plan after you. Creating, copying,
+  renaming and deleting a plan cannot be undone.
 * Snapshots: before the first change in the edit mode, the plan is saved. The last 10 are kept. Restore saves the
   current state first, so you can go forward again.
 * Reset layout drops all positions and lays the plan out again.
@@ -53,5 +56,12 @@ The plan does not load again by itself while you edit.
 | `Delete`, `Backspace`    | Delete what is marked                      |
 | `Escape`                 | Unmark everything                          |
 | `Ctrl+A`                 | Mark everything                            |
+| `Ctrl+Z`                 | Undo the last change                       |
+| `Ctrl+Shift+Z`, `Ctrl+Y` | Redo it                                    |
 
-Keys work in the edit mode, but not while typing.
+Keys work in the edit mode, but not while typing. In a text field `Ctrl+Z` is that of the browser, for the text.
+
+## Limits
+
+A plan is drawn on a canvas. It needs a mouse or a touchpad, a screen reader cannot read it, and the state of an
+element is shown by its color. The tooltip names the state in words. For a list of the problems, use Icinga DB Web.
