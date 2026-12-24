@@ -3,6 +3,8 @@
 Draw how your hosts and services are connected, with their live state from Icinga DB. You make the plans in the
 browser, everyone sees them as tabs.
 
+![A plan of a company network with the state of each host. The dial and the shape of the firewalls come from extensions.](doc/img/plan.png)
+
 ## Features
 
 * Any number of plans, each one a tab with the number of its unhandled problems, together with those
@@ -22,8 +24,41 @@ browser, everyone sees them as tabs.
 * Undo and redo in the edit mode, and snapshots to go back to an earlier state of a plan
 * Download a plan as an image, whole and sharp at any zoom
 * An editor: drag hosts or whole host groups onto the plan, mark, connect, group, delete and edit properties
-* Other modules can extend the plans, see [Extending](doc/04-Extending.md)
+* Other modules can extend the plans, see the [bundle](#bundle) with four extensions
 * English and German
+
+In the edit mode you drag hosts onto the plan and set what an element shows:
+
+![The edit mode: the actions and what can be added on the left, the plan in the middle, the settings of the marked element on the right.](doc/img/editor.png)
+
+A double click on an element opens its host or service next to the plan:
+
+![A plan on the left and the host of the element that was clicked on the right.](doc/img/host.png)
+
+## Bundle
+
+The module and all its extensions in one download:
+[topology-bundle.tar.gz](https://github.com/prefabcortex/icingaweb2-module-topology/releases/latest/download/topology-bundle.tar.gz)
+
+Unpack it in the module directory of Icinga Web. Each module is already in the directory Icinga Web expects:
+
+```
+cd /usr/share/icingaweb2/modules
+tar -xzf topology-bundle.tar.gz
+for module in topology topologybackground topologyeffects topologygauges topologyshapes; do
+    icingacli module enable $module
+done
+```
+
+Then set up the database of the Topology module, see [Installation](doc/01-Installation.md). The extensions need
+none. You can also install only some of them, each from its own repository:
+
+| Extension | What it adds |
+| --- | --- |
+| [Background](https://github.com/prefabcortex/icingaweb2-module-topology-background) | A picture behind a plan, like the floor plan of a server room or a map |
+| [Effects](https://github.com/prefabcortex/icingaweb2-module-topology-effects) | Rules that fade, color, dash or animate what is on a plan, by state or value |
+| [Gauges](https://github.com/prefabcortex/icingaweb2-module-topology-gauges) | A value as a number, a bar or a dial |
+| [Shapes](https://github.com/prefabcortex/icingaweb2-module-topology-shapes) | Shapes of network devices like router, switch and firewall |
 
 ## Documentation
 

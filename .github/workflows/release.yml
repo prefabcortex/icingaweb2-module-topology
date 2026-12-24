@@ -1,0 +1,22 @@
+# Puts the bundle of the module and its extensions on the release of a version tag, see bundle.sh
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./bundle.sh
+      # A release made by hand before the tag was pushed gets the file as well
+      - run: >
+          gh release create "$GITHUB_REF_NAME" topology-bundle.tar.gz --verify-tag --generate-notes
+          || gh release upload "$GITHUB_REF_NAME" topology-bundle.tar.gz --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

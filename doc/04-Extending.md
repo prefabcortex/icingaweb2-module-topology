@@ -22,6 +22,15 @@ a script. Many extensions need only the first.
 
 At the end: [testing](#testing) and [what happens if something fails](#when-something-goes-wrong).
 
+The extensions of this module are full examples:
+
+| Extension | Shows how to use |
+| --- | --- |
+| Topology Effects (`icingaweb2-module-topology-effects`) | looks, and fields that depend on each other. It has no script. |
+| Topology Gauges (`icingaweb2-module-topology-gauges`) | types of elements for a value: a number, a bar and a dial |
+| Topology Shapes (`icingaweb2-module-topology-shapes`) | shapes |
+| Topology Background (`icingaweb2-module-topology-background`) | a layer with a picture the user uploads |
+
 ## A first extension
 
 A module `dimmer` that adds a checkbox to the properties, and fades what has it set. Besides its `module.info` it needs

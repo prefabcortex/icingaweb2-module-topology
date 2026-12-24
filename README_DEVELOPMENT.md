@@ -22,6 +22,7 @@ on each push (`.github/workflows/ci.yml`), against the Icinga releases in `.gith
 ./vendor.sh --audit                          # known vulnerabilities in package-lock.json
 ./vendor.sh --check                          # fail if a library in public/js/vendor differs from its package
 ./composer.sh dump-autoload --optimize --strict-psr --strict-ambiguous --dry-run   # classes where PSR-4 says
+./bundle.sh                                  # topology-bundle.tar.gz with the extensions, see below
 ```
 
 Icinga Web minifies the JavaScript with JShrink. It fails on some regex literals, for example right after `=>` or `!`.
@@ -229,6 +230,13 @@ What a click on an element does on the server goes from `act.js` to `ElementCont
 action that changes something for users without `topology/edit`. So it takes only an id and a name, and
 `Extensions::act()` asks `decorate()` again before it calls `act()`: never trust more of the browser, and never skip
 that.
+
+## Bundle
+
+`./bundle.sh` packs this module as committed and the newest version tag of each extension into
+`topology-bundle.tar.gz`, each in the directory Icinga Web expects. When a version tag is pushed, GitHub runs it
+and puts the file on the release (`.github/workflows/release.yml`). So tag the extensions first. A new extension
+has to be named in `bundle.sh` and in the table of `README.md`.
 
 ## Translations
 

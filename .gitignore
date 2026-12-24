@@ -5,3 +5,4 @@
 /test/js/test-results/
 /test/js/playwright-report/
 /test/lint/node_modules/
+/topology-bundle.tar.gz
