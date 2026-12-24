@@ -26,6 +26,8 @@ on each push (`.github/workflows/ci.yml`), against the Icinga releases in `.gith
 * `library/Topology/Common`: what controllers and forms share: the database, the access of the user, Icinga's objects
 * `library/Topology/Model`: the tables, for Icinga's ORM
 * `library/Topology/Plan`: loads and computes, without HTML
+* `library/Topology/Graph`: a plan as the elements Cytoscape draws
+* `library/Topology/Label`: what an element, connection or group shows, as data for the JavaScript that draws it
 * `library/Topology/Widget`: turns what was loaded into the HTML of the page around the plan
 * `library/Topology/ProvidedHook`: what the module gives Icinga Web, the database migrations
 
