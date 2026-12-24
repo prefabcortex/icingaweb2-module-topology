@@ -5,7 +5,7 @@ browser, everyone sees them as tabs.
 
 ## Features
 
-* Any number of plans, each one a tab
+* Any number of plans, each one a tab with the number of its unhandled problems
 * Elements with the state of their host, optionally its address, and the performance data of any services, optionally
   as a trend
 * Shapes: box, junction (a diamond where lines meet), ellipse, hexagon, diamond, cloud, database, queue, stack, shield,

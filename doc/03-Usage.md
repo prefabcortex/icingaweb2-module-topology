@@ -1,6 +1,7 @@
 # Usage
 
-Open Topology in the menu. Each plan is a tab.
+Open Topology in the menu. Each plan is a tab. A tab has the number of the unhandled problems of its plan,
+red for critical and down, yellow for warning, unknown and unreachable: its hosts and their services.
 
 Click an element to zoom to it, double click it to open its host or service. A double click on an empty spot fits
 the plan into the view. The button in the header of a group collapses it to a tile in the worst state of what is in

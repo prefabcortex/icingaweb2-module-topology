@@ -10,6 +10,7 @@ use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Graph\Graph;
 use Icinga\Module\Topology\Model\Plan as PlanModel;
 use Icinga\Module\Topology\Plan\Plan;
+use Icinga\Module\Topology\Plan\Problems;
 use Icinga\Module\Topology\Plan\States;
 use Icinga\Module\Topology\Plan\View;
 use Icinga\Module\Topology\Widget\PlanControls;
@@ -34,7 +35,7 @@ final class IndexController extends Controller
         $objects = new Objects($this->getDb());
 
         $plans = PlanModel::all($db);
-        (new PlanTabs($plans))->addTo($this->getTabs());
+        (new PlanTabs($plans, (new Problems($db, $objects))->count()))->addTo($this->getTabs());
         if ($plans === []) {
             $this->addContent(Html::tag('p', $this->translate('No plans configured.')));
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Graph;
 
+use Icinga\Module\Icingadb\Model\HostState;
 use Icinga\Module\Icingadb\Model\State;
 use JsonSerializable;
 
@@ -19,6 +20,16 @@ abstract class GraphItem implements JsonSerializable
      */
     public function __construct(private readonly string $id, private readonly array $data)
     {
+    }
+
+    /**
+     * The name of a state. Icinga has none for a host that is down only because of what is before it.
+     */
+    public static function nameOf(State $state): string
+    {
+        return $state instanceof HostState && $state->getStateText() === 'down' && ! $state->is_reachable
+            ? 'unreachable'
+            : $state->getStateText();
     }
 
     /**

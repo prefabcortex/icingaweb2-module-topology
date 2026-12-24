@@ -108,6 +108,11 @@ msgstr ""
 "Schlechtester Zustand: Hosts, die UP sind, in der Farbe ihres schlechtesten "
 "Service, unbehandelte Probleme zuerst"
 
+#: library/Topology/Widget/PlanTabs.php
+#, php-format
+msgid "%s: %d critical, %d other"
+msgstr "%s: Kritisch %d, Sonstige %d"
+
 #: library/Topology/Widget/Setup.php
 msgid "Configuration > Application > Resources"
 msgstr "Konfiguration > Anwendung > Ressourcen"

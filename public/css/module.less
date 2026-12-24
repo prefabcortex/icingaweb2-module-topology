@@ -147,3 +147,33 @@
     }
   }
 }
+
+// The problems of a plan at its tab, critical before warning
+.tabs a[data-critical],
+.tabs a[data-warning] {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+
+  &::before,
+  &::after {
+    order: 1;
+    min-width: 1.5em;
+    padding: .25em;
+    border-radius: .25em;
+    color: @body-bg-color;
+    font-size: .8em;
+    line-height: 1;
+    text-align: center;
+  }
+
+  &[data-critical]::before {
+    content: attr(data-critical);
+    background-color: @state-critical;
+  }
+
+  &[data-warning]::after {
+    content: attr(data-warning);
+    background-color: @state-warning;
+  }
+}
