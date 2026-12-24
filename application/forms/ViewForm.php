@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Icinga\Module\Topology\Forms;
 
 use Icinga\Module\Topology\Common\Form;
+use Icinga\Module\Topology\Plan\Snapshot;
 use Icinga\Web\Session;
 use ipl\Sql\Connection;
 use ipl\Validator\InArrayValidator;
@@ -49,6 +50,7 @@ final class ViewForm extends Form
     protected function onSuccess(): void
     {
         $collapse = $this->getValue('collapse');
+        Snapshot::before($this->db, $this->id, $this->session());
         $this->db->update('plan', [
             'worst'      => $this->getValue('worst') === '1' ? 'y' : 'n',
             'focus'      => $this->getValue('focus') === '1' ? 'y' : 'n',

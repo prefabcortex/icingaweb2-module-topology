@@ -7,6 +7,7 @@ namespace Icinga\Module\Topology\Forms;
 use Icinga\Module\Topology\Access\Access;
 use Icinga\Module\Topology\Common\Form;
 use Icinga\Module\Topology\Model\Plan;
+use Icinga\Module\Topology\Plan\Snapshot;
 use Icinga\Web\Session;
 use ipl\Sql\Connection;
 use ipl\Stdlib\Filter;
@@ -14,7 +15,7 @@ use ipl\Validator\CallbackValidator;
 use ipl\Web\Common\CsrfCounterMeasure;
 
 /**
- * Creates a plan or renames it, its name is unique
+ * Creates a plan, copies one or renames it, its name is unique
  */
 final class PlanForm extends Form
 {
@@ -22,14 +23,25 @@ final class PlanForm extends Form
 
     /**
      * @param ?int $id The plan to rename, without it a new one is created
+     * @param ?int $copyOf The plan to copy into the new one
      */
-    public function __construct(private readonly Connection $db, private ?int $id = null)
-    {
+    public function __construct(
+        private readonly Connection $db,
+        private ?int $id = null,
+        private readonly ?int $copyOf = null
+    ) {
     }
 
     public static function rename(Connection $db, Plan $plan): self
     {
         return (new self($db, $plan->id))->populate(['name' => $plan->name]);
+    }
+
+    public static function copy(Connection $db, Plan $plan): self
+    {
+        $form = new self($db, null, $plan->id);
+
+        return $form->populate(['name' => sprintf($form->translate('%s (copy)'), $plan->name)]);
     }
 
     /**
@@ -71,7 +83,9 @@ final class PlanForm extends Form
             })]
         ]);
         if ($this->id === null) {
-            $this->addElement('submit', 'submit', ['label' => $this->translate('Create plan')]);
+            $this->addElement('submit', 'submit', ['label' => $this->copyOf === null
+                ? $this->translate('Create plan')
+                : $this->translate('Copy plan')]);
         }
 
         $this->addCsrfCounterMeasure(Session::getSession()->getId());
@@ -79,7 +93,9 @@ final class PlanForm extends Form
 
     protected function onSuccess(): void
     {
-        if ($this->id === null) {
+        if ($this->copyOf !== null) {
+            $this->id = Snapshot::copy($this->db, $this->copyOf, $this->value('name'));
+        } elseif ($this->id === null) {
             $this->db->insert('plan', ['name' => $this->value('name')]);
             $this->id = (int) $this->db->lastInsertId('plan_id_seq');
         } else {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Icinga\Module\Topology\Forms;
 
 use Icinga\Module\Topology\Common\Form;
+use Icinga\Module\Topology\Plan\Snapshot;
 use Icinga\Web\Session;
 use ipl\Sql\Connection;
 use ipl\Web\Common\CsrfCounterMeasure;
@@ -43,6 +44,7 @@ final class LayoutForm extends Form
             'view'      => $this->getValue('view'),
             'positions' => $this->getValue('positions')
         ];
+        Snapshot::before($this->db, $this->plan, $this->session());
         $this->db->transaction(function (Connection $db) use ($layout): void {
             $db->delete('layout', ['plan_id = ?' => $layout['plan_id'], 'view = ?' => $layout['view']]);
             $db->insert('layout', $layout);

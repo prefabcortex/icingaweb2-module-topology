@@ -11,6 +11,7 @@ use Icinga\Module\Topology\Plan\Element;
 use Icinga\Module\Topology\Plan\Group;
 use Icinga\Module\Topology\Plan\Plan;
 use Icinga\Module\Topology\Plan\Rules;
+use Icinga\Module\Topology\Plan\Snapshot;
 use Icinga\Util\Json;
 use Icinga\Web\Notification;
 use Icinga\Web\Session;
@@ -78,6 +79,7 @@ final class EditForm extends Form
         }
 
         $plan = $this->plan;
+        Snapshot::before($this->db, $plan, $this->session());
         $this->db->transaction(function (Connection $db) use ($content, $ids, $plan): void {
             $gone = [];
             switch ($this->value('change')) {

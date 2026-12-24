@@ -111,6 +111,21 @@ CREATE TABLE layout (
   CONSTRAINT fk_layout_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
 );
 
+-- A plan at some time, to jump back to it, see Snapshot.php
+CREATE TABLE snapshot (
+  id serial NOT NULL,
+  plan_id integer NOT NULL,
+  ctime bigint NOT NULL, -- Unix time in milliseconds
+  username varchar(254) NOT NULL,
+  session varchar(64) NOT NULL DEFAULT '',
+  content text NOT NULL, -- JSON, the rows of the plan by table
+
+  CONSTRAINT pk_snapshot PRIMARY KEY (id),
+  CONSTRAINT fk_snapshot_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_snapshot_plan ON snapshot (plan_id);
+
 -- The version of the schema, for Configuration > Migrations
 CREATE TABLE topology_schema (
   id serial NOT NULL,

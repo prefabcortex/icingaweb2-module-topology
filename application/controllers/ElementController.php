@@ -13,6 +13,7 @@ use Icinga\Module\Topology\Forms\EditForm;
 use Icinga\Module\Topology\Forms\ElementForm;
 use Icinga\Module\Topology\Forms\ElementPropertiesForm;
 use Icinga\Module\Topology\Model\Element;
+use ipl\Html\Contract\Form as FormContract;
 
 final class ElementController extends Controller
 {
@@ -47,6 +48,9 @@ final class ElementController extends Controller
         $element = $this->editableRow(Element::class);
 
         $this->heading($this->translate('Element'));
-        $this->show(new ElementPropertiesForm(Database::get(), $element, new Objects($this->getDb())));
+        $this->show((new ElementPropertiesForm(Database::get(), $element, new Objects($this->getDb())))->on(
+            FormContract::ON_SENT,
+            fn() => $this->snapshotBefore($element->plan_id)
+        ));
     }
 }

@@ -10,14 +10,17 @@ use Icinga\Module\Topology\Common\Database;
 use Icinga\Module\Topology\Common\HandlesForms;
 use Icinga\Module\Topology\Forms\PlanDeleteForm;
 use Icinga\Module\Topology\Forms\PlanForm;
+use Icinga\Module\Topology\Forms\SnapshotForm;
 use Icinga\Module\Topology\Forms\ViewForm;
+use Icinga\Module\Topology\Plan\Snapshot;
 use Icinga\Module\Topology\Widget\PlanActions;
 use ipl\Html\Contract\Form as FormContract;
 use ipl\Web\Compat\CompatController;
 use ipl\Web\Url;
 
 /**
- * Creates and deletes plans in a modal, renames them beside the plan and saves how they are shown
+ * Creates, copies and deletes plans and restores snapshots, each in a modal, renames plans beside the plan and saves
+ * how they are shown
  */
 final class PlanController extends CompatController
 {
@@ -44,6 +47,17 @@ final class PlanController extends CompatController
         $this->addContent(new PlanActions($plan->id));
     }
 
+    public function copyAction(): void
+    {
+        $plan = $this->editablePlan();
+
+        $this->setTitle($this->translate('Copy plan'));
+        $this->show(PlanForm::copy(Database::get(), $plan)->on(
+            FormContract::ON_SUBMIT,
+            fn(PlanForm $form): never => $this->leaveTo(Url::fromPath('topology', ['plan' => $form->getId()]))
+        ));
+    }
+
     public function deleteAction(): void
     {
         $plan = $this->editablePlan();
@@ -52,6 +66,18 @@ final class PlanController extends CompatController
         $this->show((new PlanDeleteForm(Database::get(), $plan))->on(
             FormContract::ON_SUBMIT,
             fn(): never => $this->leaveTo(Url::fromPath('topology'))
+        ));
+    }
+
+    public function snapshotsAction(): void
+    {
+        $plan = $this->editablePlan();
+        $db = Database::get();
+
+        $this->setTitle($this->translate('Snapshots'));
+        $this->show((new SnapshotForm($db, Snapshot::of($db, $plan->id)))->on(
+            FormContract::ON_SUBMIT,
+            fn() => $this->redirectNow(Url::fromPath('topology', ['plan' => $plan->id, 'edit' => 1]))
         ));
     }
 

@@ -34,7 +34,8 @@ curl -s http://127.0.0.1:47380/js/icinga.min.js | head -c 1   # must be ";", not
 ## PHP
 
 * `application/controllers`: one method per URL. It reads the parameters, checks the permission and puts the rest together.
-* `application/forms`: the fields of a form and how it is saved.
+* `application/forms`: the fields of a form and how it is saved. What changes a plan calls `Snapshot::before()` once
+  before, for the snapshots.
 * `library/Topology/Common`: what controllers and forms share: the database, the access of the user, Icinga's objects
 * `library/Topology/Model`: the tables, for Icinga's ORM
 * `library/Topology/Plan`: loads and computes, without HTML

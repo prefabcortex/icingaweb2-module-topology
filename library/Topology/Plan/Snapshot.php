@@ -1,0 +1,361 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Icinga\Module\Topology\Plan;
+
+use Icinga\Authentication\Auth;
+use Icinga\Module\Topology\Model\Connection as ConnectionModel;
+use Icinga\Module\Topology\Model\Element;
+use Icinga\Module\Topology\Model\ElementGroup;
+use Icinga\Module\Topology\Tests\Plan\SnapshotTest;
+use Icinga\Util\Json;
+use ipl\Sql\Connection;
+use PDO;
+use UnexpectedValueException;
+
+/**
+ * @phpstan-type Row array<string, int|float|string|null>
+ * @phpstan-type Rows array<Row>
+ * @phpstan-type Summary array{id: int, ctime: int, username: string, groups: int, elements: int, connections: int}
+ * @phpstan-type Content array{plan: Row, element_group: Rows, element: Rows,
+ *     connection: Rows, shown_value: Rows, layout: Rows}
+ *
+ * A plan at some time: all its rows with their ids, to jump back to it
+ *
+ * @see SnapshotTest
+ */
+final class Snapshot
+{
+    /** How many are kept for each plan */
+    private const KEEP = 10;
+
+    /** The columns of the plan that are its view, not its name */
+    private const VIEW = ['worst', 'focus', 'highlight', 'line_style', 'direction', 'collapse'];
+
+    /** The kind of node in the keys of the positions by table */
+    private const KINDS = ['element_group' => 'group', 'element' => 'element', 'connection' => 'connection'];
+
+    /** The tables with the rows of a plan, in the order they are filled */
+    private const TABLES = ['element_group', 'element', 'connection', 'shown_value', 'layout'];
+
+    /** What the columns point to */
+    private const REFERENCES = [
+        'parent_id'     => 'group',
+        'group_id'      => 'group',
+        'from_group_id' => 'group',
+        'to_group_id'   => 'group',
+        'from_id'       => 'element',
+        'to_id'         => 'element',
+        'element_id'    => 'element',
+        'connection_id' => 'connection'
+    ];
+
+    /**
+     * Saves the plan before the first change of an edit session, topology.js sends the same "session" with all of them
+     *
+     * @param ?string $session None if the change is not of an edit session, then nothing is saved
+     */
+    public static function before(Connection $db, int $planId, ?string $session): void
+    {
+        $taken = fn(): bool => $db->fetchScalar(
+            'SELECT 1 FROM snapshot WHERE plan_id = ? AND session = ?',
+            [$planId, $session]
+        ) !== false;
+        if ($session === null || $session === '' || $taken()) {
+            return;
+        }
+
+        self::take($db, $planId, $session);
+    }
+
+    /**
+     * Saves the plan if it differs from the newest snapshot, and drops the oldest ones
+     *
+     * @return bool Whether one was saved
+     */
+    public static function take(Connection $db, int $planId, string $session = ''): bool
+    {
+        $content = Json::encode(self::read($db, $planId));
+        $latest = self::row(
+            $db,
+            'SELECT id, content FROM snapshot WHERE plan_id = ? ORDER BY id DESC LIMIT 1',
+            [$planId]
+        );
+        if ($latest !== null && $latest['content'] === $content) {
+            // Same as the newest, which now also stands for this session
+            if ($session !== '') {
+                $db->update('snapshot', ['session' => $session], ['id = ?' => $latest['id']]);
+            }
+
+            return false;
+        }
+
+        $db->insert('snapshot', [
+            'plan_id'  => $planId,
+            'ctime'    => (int) (microtime(true) * 1000),
+            'username' => Auth::getInstance()->getUser()?->getUsername() ?? '',
+            'session'  => $session,
+            'content'  => $content
+        ]);
+
+        self::dropOldest($db, 'snapshot', $planId, self::KEEP);
+
+        return true;
+    }
+
+    /**
+     * The snapshots of a plan, the newest first
+     *
+     * @return list<Summary>
+     */
+    public static function of(Connection $db, int $planId): array
+    {
+        $snapshots = [];
+        $rows = self::rows(
+            $db,
+            'SELECT id, ctime, username, content FROM snapshot WHERE plan_id = ? ORDER BY id DESC',
+            [$planId]
+        );
+        foreach ($rows as $row) {
+            $content = self::decode((string) $row['content']);
+            $snapshots[] = [
+                'id'          => (int) $row['id'],
+                'ctime'       => (int) $row['ctime'],
+                'username'    => (string) $row['username'],
+                'groups'      => count($content['element_group']),
+                'elements'    => count($content['element']),
+                'connections' => count($content['connection'])
+            ];
+        }
+
+        return $snapshots;
+    }
+
+    /**
+     * Replaces the plan with the snapshot, after saving it as it is now
+     */
+    public static function restore(Connection $db, int $snapshotId): void
+    {
+        $db->transaction(function (Connection $db) use ($snapshotId): void {
+            $row = self::row($db, 'SELECT plan_id, content FROM snapshot WHERE id = ?', [$snapshotId]);
+            if ($row === null) {
+                throw new UnexpectedValueException('Unknown snapshot');
+            }
+
+            $planId = (int) $row['plan_id'];
+            self::take($db, $planId);
+            self::write($db, $planId, self::decode((string) $row['content']));
+        });
+    }
+
+    /**
+     * Creates a new plan with the rows of the plan, all with new ids, without its snapshots
+     *
+     * @return int The id of the new plan
+     */
+    public static function copy(Connection $db, int $planId, string $name): int
+    {
+        /** @var int */
+        return $db->transaction(function (Connection $db) use ($planId, $name): int {
+            $content = self::read($db, $planId);
+            // The collapsed groups are set below, with their new ids
+            $db->insert('plan', [...$content['plan'], 'name' => $name, 'collapse' => null]);
+            $newId = (int) $db->lastInsertId('plan_id_seq');
+
+            // The new ids by kind and old id
+            $ids = ['group' => [], 'element' => [], 'connection' => []];
+            foreach (self::TABLES as $table) {
+                foreach ($content[$table] as $row) {
+                    $old = (int) ($row['id'] ?? 0);
+                    unset($row['id']);
+                    // A shown value has no plan
+                    $row = [...$row, ...(isset($row['plan_id']) ? ['plan_id' => $newId] : [])];
+                    // A group may be in one with a higher id: its parent is set below
+                    foreach ($table === 'element_group' ? [] : self::REFERENCES as $column => $kind) {
+                        if (! isset($row[$column])) {
+                            continue;
+                        }
+
+                        $row[$column] = $ids[$kind][(int) $row[$column]];
+                    }
+
+                    $db->insert($table, [
+                        ...$row,
+                        ...($table === 'element_group' ? ['parent_id' => null] : []),
+                        ...($table === 'layout' ? [
+                            'view'      => self::mapView((string) $row['view'], $ids),
+                            'positions' => self::mapKeys((string) $row['positions'], $ids)
+                        ] : [])
+                    ]);
+                    if (! isset(self::KINDS[$table])) {
+                        continue;
+                    }
+
+                    $ids[self::KINDS[$table]][$old] = (int) $db->lastInsertId($table . '_id_seq');
+                }
+            }
+
+            foreach ($content['element_group'] as $group) {
+                if ($group['parent_id'] === null) {
+                    continue;
+                }
+
+                $db->update(
+                    'element_group',
+                    ['parent_id' => $ids['group'][(int) $group['parent_id']]],
+                    ['id = ?' => $ids['group'][(int) $group['id']]]
+                );
+            }
+
+            if ($content['plan']['collapse'] !== null && $content['plan']['collapse'] !== '') {
+                $collapse = array_map(
+                    fn(string $id): int|string => $ids['group'][(int) $id] ?? $id,
+                    explode(',', (string) $content['plan']['collapse'])
+                );
+                $db->update('plan', ['collapse' => implode(',', $collapse)], ['id = ?' => $newId]);
+            }
+
+            return $newId;
+        });
+    }
+
+    /**
+     * Replaces the ids in keys like element:12 by the new ones
+     *
+     * @param array<string, array<int, int>> $ids By kind (group, element or connection) and old id
+     */
+    public static function mapKeys(string $text, array $ids): string
+    {
+        return (string) preg_replace_callback(
+            '/(group|element|connection):(\d+)/',
+            fn(array $match): string => $match[1] . ':' . ($ids[$match[1]][(int) $match[2]] ?? $match[2]),
+            $text
+        );
+    }
+
+    /**
+     * The view of a layout, like right:group:3:group:7, with the new ids of the groups, sorted as topology.js does
+     *
+     * @param array<string, array<int, int>> $ids By kind (group, element or connection) and old id
+     */
+    public static function mapView(string $view, array $ids): string
+    {
+        $groups = explode(':', self::mapKeys($view, $ids));
+        $direction = array_shift($groups);
+        $groups = array_map(fn(array $pair): string => implode(':', $pair), array_chunk($groups, 2));
+        sort($groups, SORT_STRING);
+
+        return implode(':', [$direction, ...$groups]);
+    }
+
+    /**
+     * Keeps only the newest rows of a plan
+     */
+    private static function dropOldest(Connection $db, string $table, int $planId, int $keep): void
+    {
+        $ids = $db->fetchCol("SELECT id FROM $table WHERE plan_id = ? ORDER BY id DESC", [$planId]);
+        $old = array_slice($ids, $keep);
+        if ($old === []) {
+            return;
+        }
+
+        $db->delete($table, ['id IN (?)' => $old]);
+    }
+
+    /**
+     * Replaces all rows of the plan
+     *
+     * @param Content $content
+     */
+    private static function write(Connection $db, int $planId, array $content): void
+    {
+        // The shown values go with their elements and connections
+        foreach (['connection', 'element', 'element_group', 'layout'] as $table) {
+            $db->delete($table, ['plan_id = ?' => $planId]);
+        }
+
+        // A group may be in one with a higher id: insert all, then set the parents
+        foreach ($content['element_group'] as $group) {
+            $db->insert('element_group', [...$group, 'parent_id' => null]);
+        }
+
+        foreach ($content['element_group'] as $group) {
+            if ($group['parent_id'] === null) {
+                continue;
+            }
+
+            $db->update('element_group', ['parent_id' => $group['parent_id']], ['id = ?' => $group['id']]);
+        }
+
+        foreach (['element', 'connection', 'shown_value', 'layout'] as $table) {
+            foreach ($content[$table] as $line) {
+                $db->insert($table, $line);
+            }
+        }
+
+        $db->update('plan', $content['plan'], ['id = ?' => $planId]);
+    }
+
+    /**
+     * @param list<mixed> $values
+     *
+     * @return Rows
+     */
+    private static function rows(Connection $db, string $sql, array $values): array
+    {
+        /** @var Rows $rows */
+        $rows = $db->prepexec($sql, $values)->fetchAll(PDO::FETCH_ASSOC);
+
+        return $rows;
+    }
+
+    /**
+     * @param list<mixed> $values
+     *
+     * @return ?Row
+     */
+    private static function row(Connection $db, string $sql, array $values): ?array
+    {
+        return self::rows($db, $sql, $values)[0] ?? null;
+    }
+
+    /**
+     * @return Content
+     */
+    private static function decode(string $json): array
+    {
+        /** @var Content */
+        return Json::decode($json, true);
+    }
+
+    /**
+     * @return Content
+     */
+    private static function read(Connection $db, int $planId): array
+    {
+        $content = [
+            'plan' => self::row($db, 'SELECT ' . implode(', ', self::VIEW) . ' FROM plan WHERE id = ?', [$planId]) ?? []
+        ];
+        $models = [
+            'element_group' => new ElementGroup(),
+            'element'       => new Element(),
+            'connection'    => new ConnectionModel()
+        ];
+        foreach ($models as $table => $model) {
+            $columns = implode(', ', ['id', ...$model->getColumns()]);
+            $content[$table] = self::rows($db, "SELECT $columns FROM $table WHERE plan_id = ? ORDER BY id", [$planId]);
+        }
+
+        $content['shown_value'] = self::rows(
+            $db,
+            'SELECT v.* FROM shown_value v'
+            . ' LEFT JOIN element e ON e.id = v.element_id LEFT JOIN connection c ON c.id = v.connection_id'
+            . ' WHERE e.plan_id = ? OR c.plan_id = ? ORDER BY v.id',
+            [$planId, $planId]
+        );
+        $content['layout'] = self::rows($db, 'SELECT * FROM layout WHERE plan_id = ? ORDER BY view', [$planId]);
+
+        return $content;
+    }
+}

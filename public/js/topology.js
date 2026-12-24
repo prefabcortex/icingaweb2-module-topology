@@ -3,7 +3,7 @@
  *
  * @typedef {Object<string, string|number|undefined>} Fields
  * @typedef {{icinga: IcingaApp, plans: Map<HTMLElement, cytoscape.Core>, editor: ?EditMode, hovered: ?string,
- *     resting: ?Resting, before: ?Before, drawn: (element: Element) => ?cytoscape.Core,
+ *     resting: ?Resting, before: ?Before, drawn: (element: Element) => ?cytoscape.Core, forget: () => void,
  *     show: (container: HTMLElement, url: URL) => void,
  *     submit: (container: HTMLElement, form: HTMLFormElement, fields: Fields, save: () => void, url?: URL) => void,
  *     send: (container: HTMLElement, form: HTMLFormElement, fields: Fields) => Promise<void>}} TopologyApp
@@ -48,6 +48,9 @@ define([
             // Where a plan was before a group collapsed or expanded, see Collapse.toggle()
             /** @type {?Before} */
             this.before = null;
+            // The edit session of each plan, by its id: the server saves a snapshot at its first change
+            /** @type {Map<string|undefined, string>} */
+            this.sessions = new Map();
 
             this.on('click', '.topology-fit', this.onFit, this);
             this.on('click', '.topology-download', this.onDownload, this);
@@ -115,6 +118,16 @@ define([
         }
 
         /**
+         * Forgets the places this browser knows: only those on the server count, also for what has none there
+         */
+        forget()
+        {
+            for (const view of this.views.values()) {
+                view.positions = {};
+            }
+        }
+
+        /**
          * @param {JQuery.TriggeredEvent} event
          */
         onFit(event)
@@ -147,6 +160,15 @@ define([
         draw(container, theme = Theme.read(container))
         {
             const { plan, lines, direction, focus, highlight, edit } = container.dataset;
+            // The same during one edit mode, a new one each time it starts
+            if (edit) {
+                const session = this.sessions.get(plan) ?? Date.now().toString(36) + Math.random();
+                this.sessions.set(plan, session);
+                container.dataset.session = session;
+            } else {
+                this.sessions.delete(plan);
+            }
+
             const { groups: collapsed, saved: collapsedDefault } = Collapse.state(container);
             // Each direction and each set of collapsed groups has its own places
             /** @param {Iterable<string>} groups */
@@ -260,7 +282,7 @@ define([
             const fields = Object.fromEntries(VIEW.filter(name => url.searchParams.has(name))
                 .map(name => [name, url.searchParams.get(name)]));
             VIEW.forEach(name => url.searchParams.delete(name));
-            this.submit(container, form, /** @type {Fields} */ (fields), () => {}, url);
+            this.submit(container, form, { ...fields, session: container.dataset.session }, () => {}, url);
         }
 
         /**

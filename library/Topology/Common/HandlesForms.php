@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Common;
 
+use Icinga\Module\Topology\Plan\Snapshot;
 use ipl\Html\Html;
 use ipl\Web\Url;
 
@@ -44,5 +45,23 @@ trait HandlesForms
     {
         $this->setTitle($title);
         $this->addContent(Html::tag('h2', $title));
+    }
+
+    /**
+     * Saves the plan before the properties change it, called once their form is valid
+     */
+    private function snapshotBefore(int $plan): void
+    {
+        Snapshot::before(Database::get(), $plan, $this->editSession());
+    }
+
+    /**
+     * The edit session, in the URL of the properties
+     */
+    private function editSession(): ?string
+    {
+        $session = $this->params->get('session');
+
+        return is_string($session) ? $session : null;
     }
 }

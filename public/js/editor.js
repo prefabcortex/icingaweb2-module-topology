@@ -79,6 +79,7 @@ define([
             this.on('rendered', '.topology-properties', this.onPropertiesRendered, this);
             this.on('keydown', this.onKey, this);
             this.on('click', '.topology-reset', this.onReset, this);
+            this.on('submit', '#modal form[action*="/topology/plan/snapshots"]', this.onRestore, this);
             this.on('dragstart', '.topology-host', Hosts.drag, this);
             this.on('input', '.topology-hosts input', Hosts.search, this);
             this.on('change', '.topology-hosts select', Hosts.search, this);
@@ -200,7 +201,18 @@ define([
             const cy = event.data.self.topology.drawn(event.currentTarget);
             // The groups go back to the size of what is in them
             cy?.remove('.corner');
-            cy?.layout(Layout.options(cy, cy.container().dataset.direction)).run();
+            // Unlike opening the plan, this is a change, see store()
+            cy?.layout({ ...Layout.options(cy, cy.container().dataset.direction), reset: true }).run();
+        }
+
+        /**
+         * A snapshot is restored, then the plan loads again
+         *
+         * @param {JQuery.TriggeredEvent} event
+         */
+        onRestore(event)
+        {
+            event.data.self.topology.forget();
         }
 
         /**
@@ -218,8 +230,15 @@ define([
             const form = /** @type {HTMLFormElement} */ (
                 container.parentElement?.querySelector('.topology-layout')
             );
-            const store = () => {
-                topology.send(container, form, { view, positions: JSON.stringify(placed()) }).catch(() => {});
+            /** @param {cytoscape.EventObject} [event] */
+            const store = event => {
+                // Opening the plan lays it out, that is no change
+                const change = event?.type !== 'layoutstop' || event.layout.options.reset;
+                topology.send(container, form, {
+                    view,
+                    positions: JSON.stringify(placed()),
+                    ...(change ? { session: container.dataset.session } : {})
+                }).catch(() => {});
             };
             cy.on('layoutstop', store);
 
@@ -394,6 +413,7 @@ define([
                 ids: JSON.stringify(moved.map(node => node.id())),
                 group: target ? target.slice(GROUP.length) : '',
                 view,
+                session: container.dataset.session,
                 positions: JSON.stringify(placed())
             }, save);
 

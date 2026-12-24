@@ -39,8 +39,11 @@ The plan does not load again by itself while you edit.
   saved at once. The icon field suggests Font Awesome icons with a preview.
 * The value fields take performance data: `host!service` for all of a service, `host!service!value` for one. Type
   any part of it, they suggest what there is, the services of the element's host first. Pick a suggestion to save it.
+* Snapshots: before the first change in the edit mode, the plan is saved. The last 10 are kept. Restore saves the
+  current state first, so you can go forward again.
 * Reset layout drops all positions and lays the plan out again.
-* Delete plan is in the properties of the plan.
+* Copy plan and Delete plan are in the properties of the plan. A copy has everything of the plan, except its
+  snapshots.
 
 | Key                      | Action                                     |
 |--------------------------|--------------------------------------------|

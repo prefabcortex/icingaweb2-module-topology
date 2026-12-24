@@ -95,6 +95,20 @@ CREATE TABLE layout (
   CONSTRAINT fk_layout_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- A plan at some time, to jump back to it, see Snapshot.php
+CREATE TABLE snapshot (
+  id int unsigned NOT NULL AUTO_INCREMENT,
+  plan_id int unsigned NOT NULL,
+  ctime bigint unsigned NOT NULL COMMENT 'Unix time in milliseconds',
+  username varchar(254) COLLATE utf8mb4_unicode_ci NOT NULL,
+  session varchar(64) NOT NULL DEFAULT '',
+  content mediumtext NOT NULL COMMENT 'JSON, the rows of the plan by table',
+
+  PRIMARY KEY (id),
+  KEY idx_snapshot_plan (plan_id),
+  CONSTRAINT fk_snapshot_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
 -- The version of the schema, for Configuration > Migrations
 CREATE TABLE topology_schema (
   id int unsigned NOT NULL AUTO_INCREMENT,

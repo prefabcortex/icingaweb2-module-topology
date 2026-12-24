@@ -28,6 +28,8 @@ final class PlanActions extends HtmlDocument
         $plan = ['plan' => $this->id];
 
         $this->addHtml(
+            (new ModalLink($this->translate('Copy plan'), Url::fromPath('topology/plan/copy', $plan), 'copy'))
+                ->setAttribute('class', 'button-link'),
             (new ModalLink($this->translate('Delete plan'), Url::fromPath('topology/plan/delete', $plan), 'trash'))
                 ->setAttribute('class', 'button-link btn-remove')
         );

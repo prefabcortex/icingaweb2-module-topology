@@ -103,6 +103,7 @@ define(["./properties"], function (Properties) {
                     change: disconnect ? 'delete' : button.dataset.action,
                     ids: JSON.stringify(disconnect ? between : marked),
                     view,
+                    session: container.dataset.session,
                     positions: JSON.stringify(placed())
                 }, save);
             });

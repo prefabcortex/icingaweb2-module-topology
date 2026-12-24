@@ -10,6 +10,7 @@ use Icinga\Module\Topology\Common\Database;
 use Icinga\Module\Topology\Common\HandlesForms;
 use Icinga\Module\Topology\Forms\GroupPropertiesForm;
 use Icinga\Module\Topology\Model\ElementGroup;
+use ipl\Html\Contract\Form as FormContract;
 
 final class GroupController extends Controller
 {
@@ -21,6 +22,9 @@ final class GroupController extends Controller
         $group = $this->editableRow(ElementGroup::class);
 
         $this->heading($this->translate('Group', 'noun'));
-        $this->show(new GroupPropertiesForm(Database::get(), $group));
+        $this->show((new GroupPropertiesForm(Database::get(), $group))->on(
+            FormContract::ON_SENT,
+            fn() => $this->snapshotBefore($group->plan_id)
+        ));
     }
 }

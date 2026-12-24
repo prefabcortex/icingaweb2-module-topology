@@ -11,6 +11,7 @@ use Icinga\Module\Topology\Common\HandlesForms;
 use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Forms\ConnectionPropertiesForm;
 use Icinga\Module\Topology\Model\Connection;
+use ipl\Html\Contract\Form as FormContract;
 
 final class ConnectionController extends Controller
 {
@@ -22,6 +23,9 @@ final class ConnectionController extends Controller
         $connection = $this->editableRow(Connection::class);
 
         $this->heading($this->translate('Connection'));
-        $this->show(new ConnectionPropertiesForm(Database::get(), $connection, new Objects($this->getDb())));
+        $this->show((new ConnectionPropertiesForm(Database::get(), $connection, new Objects($this->getDb())))->on(
+            FormContract::ON_SENT,
+            fn() => $this->snapshotBefore($connection->plan_id)
+        ));
     }
 }

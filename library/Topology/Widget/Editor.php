@@ -73,11 +73,16 @@ final class Editor extends HtmlDocument
                     'Delete what is marked, a group is dissolved'
                 )),
                 Html::tag('h3', $this->translate('Plan')),
-                Html::tag('p', $this->translate('Each change is saved at once.')),
+                Html::tag('p', $this->translate('Each change is saved at once. A snapshot takes you back.')),
                 Html::tag(
                     'button',
                     ['type' => 'button', 'class' => ['control-button', 'topology-reset']],
                     [new Icon('arrows-rotate'), $this->translate('Reset layout')]
+                ),
+                new ModalLink(
+                    $this->translate('Snapshots'),
+                    Url::fromPath('topology/plan/snapshots', $plan),
+                    'clock-rotate-left'
                 ),
                 Html::tag('h3', $this->translate('Add')),
                 Html::tag('p', $this->translate('Drag one onto the plan, or use the right mouse button there.')),

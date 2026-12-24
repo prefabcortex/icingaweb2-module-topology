@@ -168,6 +168,18 @@ test('several dragged together are saved at once', async ({ page }) => {
   expect(await sent(page)).toEqual([]);
 });
 
+test('restoring a snapshot forgets the places this browser knows', async ({ page }) => {
+  await draw(page, [web(1)], { edit: true, positions: { 'element:1': { x: 100, y: 50 } } });
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', `<div id="modal">
+      <form action="http://localhost/topology/plan/snapshots?plan=1"><button>Restore</button></form></div>`);
+    document.querySelector('#modal form').addEventListener('submit', event => event.preventDefault());
+    document.querySelector('#modal form').requestSubmit();
+  });
+
+  expect(await page.evaluate(() => [...window.topology.views.values()].map(view => view.positions))).toEqual([{}]);
+});
+
 test('keys do nothing while typing in a field', async ({ page }) => {
   await draw(page, [web(1)], { edit: true });
   await mark(page, 'element:1');
@@ -205,7 +217,7 @@ test('a click above an element marks it', async ({ page }) => {
 test('the properties follow the marking', async ({ page }) => {
   await draw(page, [web(1), web(2)], { edit: true });
   await mark(page, 'element:1');
-  await expect(page.locator('.topology-properties')).toHaveText('Loaded /e?id=1');
+  await expect(page.locator('.topology-properties')).toHaveText(/^Loaded \/e\?id=1&session=\S+$/);
 
   await mark(page, 'element:2');
   await expect(page.locator('.topology-properties')).toHaveText('Choose one');

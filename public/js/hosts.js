@@ -111,6 +111,7 @@ define(["./constants"], function (constants) {
                 view,
                 x,
                 y,
+                session: container.dataset.session,
                 positions: JSON.stringify(placed())
             }, save);
         };

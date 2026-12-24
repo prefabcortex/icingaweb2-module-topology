@@ -110,4 +110,15 @@ abstract class Form extends CompatForm
 
         return $value === '' ? null : $value;
     }
+
+    /**
+     * The edit session that topology.js sends with a hidden form, for {@see Snapshot::before()}
+     */
+    protected function session(): ?string
+    {
+        $sent = $this->getRequest()?->getParsedBody();
+        $session = is_array($sent) ? $sent['session'] ?? null : null;
+
+        return is_string($session) ? $session : null;
+    }
 }

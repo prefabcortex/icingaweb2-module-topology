@@ -81,6 +81,7 @@ define(function () {
                 url.searchParams.set('id', id);
             }
 
+            url.searchParams.set('session', container.dataset.session ?? '');
             if (url.href !== editor.shown) {
                 editor.shown = url.href;
                 editor.icinga.loader.loadUrl(url.pathname + url.search, $(shown));

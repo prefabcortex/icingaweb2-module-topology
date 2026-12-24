@@ -39,6 +39,11 @@ msgid "Unknown plan"
 msgstr "Unbekannter Plan"
 
 #: application/controllers/PlanController.php application/forms/PlanForm.php
+#: library/Topology/Widget/PlanActions.php
+msgid "Copy plan"
+msgstr "Plan kopieren"
+
+#: application/controllers/PlanController.php application/forms/PlanForm.php
 #: library/Topology/Widget/NoPlans.php library/Topology/Widget/PlanTabs.php
 msgid "Create plan"
 msgstr "Plan anlegen"
@@ -52,6 +57,11 @@ msgstr "Plan löschen"
 #: library/Topology/Widget/Editor.php
 msgid "Plan"
 msgstr "Plan"
+
+#: application/controllers/PlanController.php
+#: library/Topology/Widget/Editor.php
+msgid "Snapshots"
+msgstr "Snapshots"
 
 #: application/forms/ConnectionPropertiesForm.php
 msgid "At the label"
@@ -203,6 +213,11 @@ msgid "Delete the plan \"%s\" with all its groups, elements and connections?"
 msgstr "Den Plan „%s“ mit allen Gruppen, Elementen und Verbindungen löschen?"
 
 #: application/forms/PlanForm.php
+#, php-format
+msgid "%s (copy)"
+msgstr "%s (Kopie)"
+
+#: application/forms/PlanForm.php
 msgid "Name"
 msgstr "Name"
 
@@ -215,6 +230,47 @@ msgid "Your roles do not let you edit a plan with this name"
 msgstr ""
 "Die eigenen Rollen erlauben es nicht, einen Plan mit diesem Namen zu "
 "bearbeiten"
+
+#: application/forms/SnapshotForm.php
+#, php-format
+msgid "%d connection"
+msgid_plural "%d connections"
+msgstr[0] "%d Verbindung"
+msgstr[1] "%d Verbindungen"
+
+#: application/forms/SnapshotForm.php
+#, php-format
+msgid "%d element"
+msgid_plural "%d elements"
+msgstr[0] "%d Element"
+msgstr[1] "%d Elemente"
+
+#: application/forms/SnapshotForm.php
+#, php-format
+msgid "%d group"
+msgid_plural "%d groups"
+msgstr[0] "%d Gruppe"
+msgstr[1] "%d Gruppen"
+
+#: application/forms/SnapshotForm.php
+msgid ""
+"No snapshots yet, one is taken before the first change each time the plan is "
+"edited."
+msgstr ""
+"Noch keine Snapshots. Vor der ersten Änderung beim Bearbeiten des Plans wird "
+"jedes Mal einer angelegt."
+
+#: application/forms/SnapshotForm.php
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+#: application/forms/SnapshotForm.php
+msgid ""
+"Restoring a snapshot replaces the plan with it, the plan as it is now is "
+"saved before."
+msgstr ""
+"Ein Snapshot ersetzt beim Wiederherstellen den Plan, der aktuelle Stand wird "
+"vorher gesichert."
 
 #: configuration.php
 msgid "Arrange the plans for everyone"
@@ -336,8 +392,8 @@ msgid "Drag one onto the plan, or use the right mouse button there."
 msgstr "Auf den Plan ziehen oder dort die rechte Maustaste nutzen."
 
 #: library/Topology/Widget/Editor.php
-msgid "Each change is saved at once."
-msgstr "Jede Änderung wird sofort gespeichert."
+msgid "Each change is saved at once. A snapshot takes you back."
+msgstr "Jede Änderung wird sofort gespeichert. Ein Snapshot führt zurück."
 
 #: library/Topology/Widget/Editor.php
 msgid "Group"

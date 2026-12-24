@@ -9,6 +9,7 @@ use Icinga\Module\Topology\Common\Form;
 use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Model\ElementGroup;
 use Icinga\Module\Topology\Model\Layout;
+use Icinga\Module\Topology\Plan\Snapshot;
 use Icinga\Util\Json;
 use Icinga\Web\Session;
 use ipl\Sql\Connection;
@@ -83,6 +84,7 @@ final class ElementForm extends Form
         $group = $this->value('group') === '' ? null : (int) $this->value('group');
         $position = ['x' => (float) $this->value('x'), 'y' => (float) $this->value('y')];
 
+        Snapshot::before($this->db, $plan, $this->session());
         $add = function (Connection $db) use ($plan, $host, $hostgroup, $group, $position): void {
             if ($hostgroup !== '') {
                 $this->place($db, $plan, $this->addHostGroup($db, $plan, $hostgroup, $group, $position));
