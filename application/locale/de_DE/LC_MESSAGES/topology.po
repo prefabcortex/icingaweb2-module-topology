@@ -1,0 +1,36 @@
+# German translation of the Topology module.
+# This file is distributed under the same license as the module.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Topology Module\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 15:37+0000\n"
+"PO-Revision-Date: 2026-12-13 13:23+0000\n"
+"Last-Translator: \n"
+"Language-Team: none\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: application/forms/DatabaseConfigForm.php configuration.php
+msgid "Database"
+msgstr "Datenbank"
+
+#: application/forms/DatabaseConfigForm.php
+msgid "New configuration has successfully been stored"
+msgstr "Neue Konfiguration wurde erfolgreich gespeichert"
+
+#: application/forms/DatabaseConfigForm.php
+msgid "Please choose"
+msgstr "Bitte auswählen"
+
+#: application/forms/DatabaseConfigForm.php
+msgid "Save Changes"
+msgstr "Änderungen speichern"
+
+#: application/forms/DatabaseConfigForm.php
+msgid "The SQL database resource with the plans, see resources.ini"
+msgstr "Die SQL-Datenbank-Ressource mit den Plänen, siehe resources.ini"

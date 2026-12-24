@@ -1,0 +1,8 @@
+Module: topology
+Version: 1.0.0
+Requires:
+  Libraries: icinga-php-library (>=1.2.0), icinga-php-thirdparty (>=1.1.0)
+  Modules: icingadb (>=1.5.0)
+Description: Topology
+  Plans of how hosts and services are connected, with their live state.
+  Drawn from Icinga DB, arranged in the browser, with optional trends from Graphite.
