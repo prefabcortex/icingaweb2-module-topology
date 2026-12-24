@@ -82,17 +82,55 @@ define(["./constants", "./shapes", "./art"], function (constants, SHAPES, Art) {
             { selector: 'edge.layout', style: {
                 'display': 'none'
             } },
+            // Not seen, but the group goes around it, see Elements.corner()
+            { selector: '.corner', style: {
+                'width': 1,
+                'height': 1,
+                'border-width': 0,
+                'visibility': 'hidden',
+                'events': 'no'
+            } },
             ...Object.entries(SHAPES).map(([name, shape]) => ({ selector: '.' + name, style: {
                 'shape': shape.lines
             } })),
             { selector: '.connection', style: {
                 'shape': 'rectangle'
             } },
+            // Marked. What has its own frame is marked by Paint.paint().
+            { selector: 'node:selected', style: {
+                'border-color': color('select'),
+                'border-width': 3
+            } },
+            { selector: '.group:selected, .tile:selected', style: {
+                'border-style': 'solid',
+                'border-width': 2
+            } },
             // These have their own frame, see Art.create(). Cytoscape keeps the room for it.
             { selector: ['connection', ...Object.keys(SHAPES).filter(name => SHAPES[name].outline)]
                 .map(name => '.' + name).join(', '), style: {
                 'background-opacity': 0,
                 'border-opacity': 0
+            } },
+            // While dragging: what it snapped to, and the group it would go into, see drag.js
+            { selector: '.snapped', style: {
+                'overlay-color': color('select'),
+                'overlay-opacity': 0.2,
+                'overlay-padding': 6
+            } },
+            // A group is big, its frame is enough
+            { selector: '.group.snapped', style: {
+                'overlay-opacity': 0,
+                'border-color': color('select'),
+                'border-width': 2
+            } },
+            { selector: '.group.target', style: {
+                'border-color': color('select'),
+                'border-style': 'solid',
+                'border-width': 2
+            } },
+            { selector: 'edge:selected', style: {
+                'line-color': color('select'),
+                'width': 5
             } },
             { selector: '.faded', style: {
                 'opacity': 0.15

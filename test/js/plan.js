@@ -48,13 +48,14 @@ function connection(id, source, target, { label, state, tip } = {}) {
 // Opens the plan and waits until it is laid out and drawn
 // positions: { 'element:1': { x, y } } instead of the layout by ELK
 // collapse: ids of the groups that are collapsed, focus: only the problems are not faded
+// edit: with the buttons and forms of the edit mode
 // name: of the plan, the file of its picture has it
 async function draw(page, elements, {
-  direction = 'right', lines = 'curved', positions, collapse = [], focus = false, name = 'Plan'
+  direction = 'right', lines = 'curved', positions, collapse = [], focus = false, edit = false, name = 'Plan'
 } = {}) {
   await page.goto('file://' + path.join(__dirname, 'plan.html'));
   await page.evaluate(({
-    elements, direction, lines, layouts, positioned, collapse, focus, name
+    elements, direction, lines, layouts, positioned, collapse, focus, edit, name
   }) => {
     const container = document.createElement('div');
     container.className = 'topology-plan';
@@ -70,6 +71,20 @@ async function draw(page, elements, {
       <button type="button" class="topology-download" data-label="Download image"><i></i></button>
       <button type="button" class="topology-fit" data-label="Show the whole plan"><i></i></button>
     </div>`);
+    if (edit) {
+      const button = (action, text, more = '') => `<button type="button" class="topology-action" ${more}`
+        + ` data-action="${action}" disabled><i></i>${text}</button>`;
+      container.dataset.edit = 'edit';
+      content.insertAdjacentHTML('beforeend', `
+        <form class="topology-edit" action="/edit"></form>
+        <form class="topology-layout" action="/layout"></form>
+        <form class="topology-view" action="/view"></form>
+        <div class="topology-tools">
+          ${button('connect', 'Connect', 'data-disconnect="Disconnect"')}
+          ${button('group', 'Group')}${button('ungroup', 'Ungroup')}${button('delete', 'Delete')}
+        </div>`);
+    }
+
     content.append(container);
     // Icinga keeps the URL of the page here, toggleGroup() changes it
     $(content.parentElement).data('icingaUrl', '/topology?plan=1');
@@ -93,6 +108,7 @@ async function draw(page, elements, {
     positioned: Boolean(positions) && elements.every(({ data }) => ! data.id.startsWith('element:') || positions[data.id]),
     collapse: collapse.join(','),
     focus: focus ? '1' : '',
+    edit,
     name
   });
 }
@@ -139,6 +155,11 @@ function planColor(page, name) {
   }, name);
 }
 
+// The fields of what was sent to a form of the edit mode: '/edit', '/layout'
+function sent(page, action = '/edit') {
+  return page.evaluate(action => window.sent.filter(({ url }) => url === action).map(({ fields }) => fields), action);
+}
+
 // The URLs Icinga was told to load
 function loaded(page) {
   return page.evaluate(() => window.loaded);
@@ -158,6 +179,39 @@ function position(page, id) {
 }
 
 const centre = box => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+
+// Moves the mouse from one point of the page to another with the button down
+// shift: held once the drag started, until the button is let go
+// during: runs before the button is let go
+async function drag(page, from, to, { shift = false, during = async () => {} } = {}) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 5 });
+  if (shift) {
+    await page.keyboard.down('Shift');
+  }
+
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await during();
+  await page.mouse.up();
+  if (shift) {
+    await page.keyboard.up('Shift');
+  }
+}
+
+// The ids of what is marked, and of what is marked in the plan: the names of the enabled buttons
+function marked(page) {
+  return page.evaluate(() => cy.$(':selected').map(ele => ele.id()).sort());
+}
+
+function mark(page, ...ids) {
+  return page.evaluate(ids => ids.forEach(id => cy.getElementById(id).select()), ids);
+}
+
+function enabled(page) {
+  return page.evaluate(() => [...document.querySelectorAll('.topology-action:not(:disabled)')]
+    .map(button => button.dataset.action).sort());
+}
 
 // Where the line of a connection starts and ends, in the page
 function endpoints(page, id) {
@@ -184,7 +238,7 @@ function frame(page, id) {
 }
 
 // Where a part of what is drawn for an element or group is on the page: 'label', 'above' or 'badges' of an element,
-// 'header' of a group, or the 'title' or 'button' in it. Null if it has no such part.
+// 'header' of a group, or the 'title' or 'button' in it, or its 'corner'. Null if it has no such part.
 function labelBox(page, id, part = 'label') {
   return page.evaluate(({ id, part }) => {
     const box = require('topology/parts').box(cy.getElementById(id), part);
@@ -262,7 +316,7 @@ function expectApart(a, b) {
 }
 
 module.exports = {
-  loaded, rendered, position, centre,
+  loaded, rendered, position, centre, drag, sent, marked, mark, enabled,
   element, group, connection, draw, node, lines, prims, badgeCounts, borderColor, planColor, frame, labelBox,
   badgesBox, colors, picture,
   expectInside, expectApart, expectOnBorder, endpoints

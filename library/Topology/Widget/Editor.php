@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Icinga\Module\Topology\Widget;
+
+use Icinga\Module\Topology\Forms\EditForm;
+use Icinga\Module\Topology\Forms\LayoutForm;
+use Icinga\Module\Topology\Forms\ViewForm;
+use Icinga\Module\Topology\Plan\View;
+use ipl\Html\Html;
+use ipl\Html\HtmlDocument;
+use ipl\Html\HtmlElement;
+use ipl\I18n\Translation;
+use ipl\Sql\Connection;
+use ipl\Web\Url;
+use ipl\Web\Widget\Icon;
+
+/**
+ * What the edit mode has beside the plan: the hidden forms editor.js sends and the tools
+ */
+final class Editor extends HtmlDocument
+{
+    use Translation;
+
+    /**
+     * @param int $id The id of the plan
+     */
+    public function __construct(
+        private readonly Connection $db,
+        private readonly int $id,
+        private readonly View $view
+    ) {
+        $this->translationDomain = 'topology';
+    }
+
+    protected function assemble(): void
+    {
+        $plan = ['plan' => $this->id];
+
+        $this->addHtml(
+            (new LayoutForm($this->db, $this->id))
+                ->setAction(Url::fromPath('topology/index/layout', $plan)->getAbsoluteUrl()),
+            (new ViewForm($this->db, $this->id))
+                ->populate($this->view->toParams())
+                ->setAction(Url::fromPath('topology/plan/view', $plan)->getAbsoluteUrl()),
+            (new EditForm($this->db, $this->id))
+                ->setAction(Url::fromPath('topology/element/change', $plan)->getAbsoluteUrl()),
+            Html::tag('div', ['class' => 'topology-tools'], [
+                Html::tag('h3', $this->translate('Marked')),
+                Html::tag('p', $this->translate('Click to mark, Shift and click to mark more.')),
+                $this->action('connect', 'link', $this->translate('Connect'), 'C', $this->translate(
+                    'Connect two marked elements or groups, from the one marked first, or disconnect them'
+                ))->addAttributes(['data-disconnect' => $this->translate('Disconnect')]),
+                $this->action('group', 'object-group', $this->translate('Group'), 'G', $this->translate(
+                    'Put what is marked, if it is in the same group, into a new group'
+                )),
+                $this->action('ungroup', 'object-ungroup', $this->translate('Ungroup'), 'U', $this->translate(
+                    'Dissolve the marked groups: what is in them moves to the group around them'
+                )),
+                $this->action('delete', 'trash', $this->translate('Delete'), 'Del', $this->translate(
+                    'Delete what is marked, a group is dissolved'
+                )),
+                Html::tag('h3', $this->translate('Plan')),
+                Html::tag('p', $this->translate('Each change is saved at once.')),
+                Html::tag(
+                    'button',
+                    ['type' => 'button', 'class' => ['control-button', 'topology-reset']],
+                    [new Icon('arrows-rotate'), $this->translate('Reset layout')]
+                )
+            ])
+        );
+    }
+
+    /**
+     * A button with its key, marking.js enables it when the change fits what is marked
+     */
+    private function action(string $action, string $icon, string $label, string $key, string $title): HtmlElement
+    {
+        return Html::tag(
+            'button',
+            [
+                'type'        => 'button',
+                'class'       => ['control-button', 'topology-action'],
+                'data-action' => $action,
+                'title'       => $title,
+                'disabled'    => true
+            ],
+            [new Icon($icon), $label, Html::tag('kbd', $key)]
+        );
+    }
+}

@@ -45,13 +45,23 @@
   --topology-critical-handled: @color-critical-handled;
   --topology-unknown-handled: @color-unknown-handled;
   --topology-unreachable-handled: @color-unreachable-handled;
+  --topology-grid: mix(@gray-light, @body-bg-color, 50%);
+  --topology-dot: 1.5px;
   --topology-header: mix(@gray-lighter, @body-bg-color, 60%);
+  --topology-select: @icinga-blue;
 }
 
 // mix() is computed once with the dark colors, these are the same with Icinga's light ones
 @light-mode: {
   .topology-plan {
+    --topology-grid: mix(#d0d3da, #888, 65%);
+    --topology-dot: 1px;
     --topology-header: mix(#e8ecef, #f5f9fa, 60%);
+  }
+
+  // Icinga's light grays are too close to its background to show where the plan ends
+  .topology-tools {
+    border-color: mix(#d0d3da, #888, 65%);
   }
 };
 
@@ -63,7 +73,7 @@
   visibility: hidden;
 }
 
-// An entry of the menu
+// An entry of the menu, and of the tools of the edit mode
 .topology-item() {
   display: flex;
   align-items: center;
@@ -78,12 +88,27 @@
   text-align: left;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background-color: @gray-lighter;
+  }
+
+  &:disabled {
+    opacity: .4;
+    cursor: default;
   }
 
   .icon {
     margin: 0;
+  }
+
+  kbd {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: @text-color-light;
+    font-family: inherit;
   }
 }
 // The menu of the right mouse button, see menu.js

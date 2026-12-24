@@ -11,7 +11,34 @@ Rest the mouse on an element, a connection or a collapsed group for a tooltip: t
 output of the check, and which services have a problem. Everyone sees only what they may see in Icinga DB Web.
 
 The buttons on top change the view: worst state, focus on problems, highlight, line style, direction and collapsed
-groups. They only change the URL.
+groups. Outside the edit mode they only change the URL.
 
 The download button saves the whole plan as a PNG image, named like the plan. The image always has all of the plan
 at its full size, however far you zoomed in or out. The right mouse button opens a menu with it too.
+
+With `topology/edit`, the Edit button starts the edit mode, Done leaves it. Each change is saved at once.
+If all of the plan was in the view, it still is then. Else the zoom and the middle of the view stay.
+It shows a grid and tools on the left. Changes to the view are saved for everyone here.
+The plan does not load again by itself while you edit.
+
+* Drag an element, or a group by its header, to move it. It snaps in line with the others, first with those it is
+  connected to, so that the line gets straight. Drop it into another group to move it there. It stays in its own
+  group when dropped outside of it, that grows instead.
+* Hold Shift while dragging to move it freely: it does not snap, and it leaves its group when dropped outside of it.
+* Drag the corner of a group to make it bigger. It gets no smaller than what is in it. Reset layout sizes all
+  groups by what is in them again.
+* Click to mark, Shift or Ctrl click to mark more, Shift and drag to mark with a box.
+* Connect, Group, Ungroup and Delete work on what is marked. The right mouse button opens them as a menu. Two things
+  can only be connected once, for those Connect becomes Disconnect. A group cannot be connected to what is in it.
+* Reset layout drops all positions and lays the plan out again.
+
+| Key                      | Action                                     |
+|--------------------------|--------------------------------------------|
+| `C`                      | Connect or disconnect two marked things    |
+| `G`                      | Group what is marked, if in the same group |
+| `U`                      | Ungroup the marked groups                  |
+| `Delete`, `Backspace`    | Delete what is marked                      |
+| `Escape`                 | Unmark everything                          |
+| `Ctrl+A`                 | Mark everything                            |
+
+Keys work in the edit mode, but not while typing.

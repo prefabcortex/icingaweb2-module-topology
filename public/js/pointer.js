@@ -99,26 +99,30 @@ define([
     }
 
     /**
-     * What the mouse does on a plan: a click zooms to an element, two clicks open it, the right button opens the
-     * menu. With highlight, the mouse shows what an element is connected to, and where it rests a tooltip appears,
-     * see Tip.watch().
+     * What the mouse does on a plan: a click zooms to an element or marks it in the edit mode, two clicks open it,
+     * the right button opens the menu. With highlight, the mouse shows what an element is connected to, and where it
+     * rests a tooltip appears, see Tip.watch().
      *
      * The menu has the buttons of the page.
      *
      * @param {TopologyApp} topology
      * @param {HTMLElement} container
      * @param {cytoscape.Core} cy
-     * @param {{focus?: string, highlight?: string}} mode As set at the plan, see TopologyPlan.php
+     * @param {{edit?: string, focus?: string, highlight?: string}} mode As set at the plan, see TopologyPlan.php
+     * @param {?Editing} editing In the edit mode, see editor.js
      */
-    function pointer(topology, container, cy, mode)
+    function pointer(topology, container, cy, mode, editing)
     {
-        const { focus, highlight } = mode;
+        const { edit, focus, highlight } = mode;
+        const moving = () => editing?.moving() ?? false;
+        /** @type {(position: cytoscape.Position) => ?cytoscape.NodeSingular} */
+        const header = position => Parts.at(cy, position, ['header']);
 
-        // Faded is all but what is kept, without anything kept nothing
+        // Faded is all but what is kept, without anything kept nothing. What is marked stays.
         /** @param {?cytoscape.Collection} keep */
         const fade = keep => {
             cy.batch(() => cy.elements().forEach(ele => {
-                ele.toggleClass('faded', keep !== null && ! ele.isParent() && ! keep.has(ele));
+                ele.toggleClass('faded', keep !== null && ! ele.isParent() && ! keep.has(ele) && ! ele.selected());
             }));
         };
         const problems = focus ? cy.elements().filter(isProblem) : null;
@@ -133,28 +137,57 @@ define([
         // The group whose button is there, or the tile: it expands by any spot
         /** @type {(target: any, position: cytoscape.Position) => ?cytoscape.NodeSingular} */
         const toggled = (target, position) => Parts.at(cy, position, ['button'])
-            ?? (target !== cy && target.hasClass('tile') ? target : null);
+            ?? (target !== cy && target.hasClass('tile') && ! (edit && header(position)) ? target : null);
 
-        // onetap is a click that does not start a double click
+        // onetap is a click that does not start a double click. In the edit mode it marks instead of zooming:
+        // Cytoscape marks elements and lines, a group is marked by its header.
         cy.on('onetap', event => {
             const target = at(event);
             const group = toggled(target, event.position);
+            const above = edit ? Parts.at(cy, event.position, ['above']) : null;
+            const marked = edit && (header(event.position) ?? above);
             if (group) {
                 Collapse.toggle(topology, container, cy, group.id());
+            } else if (marked) {
+                const { shiftKey, ctrlKey, metaKey } = event.originalEvent;
+                const more = shiftKey || ctrlKey || metaKey;
+                if (! more) {
+                    cy.$(':selected').not(marked).unselect();
+                }
+
+                if (more && marked.selected()) {
+                    marked.unselect();
+                } else {
+                    marked.select();
+                }
             } else if (target === cy || target.isParent()) {
                 close(topology.icinga, container);
-            } else {
+            } else if (! edit) {
                 zoomTo(cy, target);
             }
         });
 
-        // The right mouse button opens the menu
+        // The right mouse button opens the menu. In the edit mode, it first marks what it is on, if that is not
+        // marked yet, and the menu has the buttons for what is marked.
         const page = /** @type {HTMLElement} */ (container.closest('.container'));
         /** @type {(selector: string) => HTMLElement[]} */
         const buttons = selector => Array.from(page.querySelectorAll(selector));
         container.addEventListener('contextmenu', event => event.preventDefault());
         cy.on('cxttap', event => {
-            Menu.open(container, event.renderedPosition, buttons('.topology-download, .topology-fit'));
+            const target = at(event);
+            const node = edit
+                ? header(event.position)
+                    ?? (target !== cy && ! target.isParent() && ! target.hasClass('tile') ? target : null)
+                : null;
+            if (node && ! node.selected()) {
+                cy.$(':selected').unselect();
+                node.select();
+            }
+
+            Menu.open(container, event.renderedPosition, [
+                ...(node ? buttons('.topology-action') : []),
+                ...buttons(node ? '.topology-download' : '.topology-download, .topology-fit')
+            ]);
         });
 
         // Cytoscape takes any two quick clicks for a double click, also on two things
@@ -182,6 +215,10 @@ define([
                 return;
             }
 
+            if (edit) {
+                return;
+            }
+
             const url = target.data('url');
             // Nothing to open: like a single click
             if (! url) {
@@ -199,9 +236,19 @@ define([
         });
 
         cy.on('mousemove', event => {
+            // Nothing is shown during a drag
+            if (moving() || cy.nodes(':grabbed').nonempty()) {
+                return;
+            }
+
             const target = at(event);
             const id = target !== cy && target.data('url') ? target.id() : null;
-            container.style.cursor = id || toggled(target, event.position) ? 'pointer' : '';
+            const position = event.position;
+            const markable = edit && target !== cy && ! target.isParent();
+            const cursor = edit && header(position) ? 'move' : '';
+            container.style.cursor = id || markable || toggled(target, position)
+                ? 'pointer'
+                : (edit && Parts.at(cy, position, ['corner']) ? 'nwse-resize' : cursor);
             if (id !== topology.hovered) {
                 topology.hovered = id;
                 if (highlight) {

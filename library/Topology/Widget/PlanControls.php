@@ -15,7 +15,8 @@ use ipl\Web\Widget\Icon;
 use ipl\Web\Widget\Link;
 
 /**
- * The buttons above the plan: how it is shown. The URL has a setting only if it differs from the saved one.
+ * The buttons above the plan: how it is shown and the way into the edit mode. The URL has a setting only if it
+ * differs from the saved one.
  */
 final class PlanControls extends BaseHtmlElement
 {
@@ -36,7 +37,9 @@ final class PlanControls extends BaseHtmlElement
         private readonly Plan $plan,
         private readonly View $view,
         private readonly View $saved,
-        private readonly Url $url
+        private readonly Url $url,
+        private readonly bool $editable,
+        private readonly bool $edit
     ) {
         $this->translationDomain = 'topology';
     }
@@ -105,6 +108,26 @@ final class PlanControls extends BaseHtmlElement
                 new Icon('expand')
             )
         ));
+
+        if (! $this->editable) {
+            return;
+        }
+
+        $this->addHtml($this->choice(new Link(
+            $this->edit
+                ? [new Icon('check'), $this->translate('Done')]
+                : [new Icon('pen-to-square'), $this->translate('Edit')],
+            // Edit mode shows the saved view, a change of it is saved for everyone
+            $this->edit
+                ? $this->url->getUrlWithout('edit')
+                : $this->url->getUrlWithout(View::PARAMS)->with('edit', 1),
+            [
+                'class' => array_filter(['control-button', $this->edit ? 'active' : null]),
+                'title' => $this->edit
+                    ? $this->translate('Leave the edit mode, each change is saved already')
+                    : $this->translate('Arrange the plan and its view for everyone')
+            ]
+        )));
     }
 
     private function choice(ValidHtml ...$buttons): ValidHtml

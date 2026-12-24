@@ -16,8 +16,23 @@ trait HandlesForms
      */
     private function show(Form $form): void
     {
-        // Loaded into a modal, a form without action would go to the page around it
+        // Loaded into a modal or beside the plan, a form without action would go to the page around it
         $form->setAction(Url::fromRequest()->getAbsoluteUrl());
         $this->addContent($form->handleRequest($this->getServerRequest()));
+    }
+
+    /**
+     * Saves a hidden form of the edit mode, the JavaScript that sends it only needs to know whether it worked
+     *
+     * @param string $error What is answered if the form is not valid
+     */
+    private function saveAndAnswer(Form $form, string $error): void
+    {
+        $form->handleRequest($this->getServerRequest());
+        if (! $form->hasBeenSubmitted() || ! $form->isValid()) {
+            $this->httpBadRequest($error);
+        }
+
+        $this->getResponse()->json()->sendResponse();
     }
 }

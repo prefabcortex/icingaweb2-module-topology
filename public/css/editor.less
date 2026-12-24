@@ -1,0 +1,57 @@
+// The edit mode: tools, grid and guides
+// In the edit mode, the dots of a grid, editor.js moves them with the view
+.topology-plan[data-edit] {
+  left: 220px;
+  background-image: radial-gradient(circle at center, var(--topology-grid) var(--topology-dot), transparent var(--topology-dot));
+}
+
+// The tools of the edit mode on the left of the plan
+.topology-tools {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid @gray-light;
+
+  h3 {
+    margin: .75em .75em .25em;
+    color: @text-color-light;
+    font-size: .75em;
+    font-weight: normal;
+    text-transform: uppercase;
+  }
+
+  // A hint on how to use what follows
+  p {
+    margin: 0 .75em .25em;
+    color: @text-color-light;
+    font-size: .857em;
+  }
+
+  .control-button {
+    .topology-item();
+  }
+}
+
+// While dragging, the lines it snapped to, see drag.js
+.topology-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.topology-guide {
+  position: absolute;
+  border: 0 dashed var(--topology-select);
+
+  &.x {
+    border-left-width: 1px;
+  }
+
+  &.y {
+    border-top-width: 1px;
+  }
+}

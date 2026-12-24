@@ -1,3 +1,10 @@
+/**
+ * The frame of a group, see frames()
+ *
+ * @typedef {{id: string, depth: number, box: cytoscape.BoundingBox12}} Frame
+ * @typedef {{w: number, h: number}} Size
+ */
+
 define(["./constants"], function (constants) {
 
     "use strict";
@@ -55,6 +62,23 @@ define(["./constants"], function (constants) {
     }
 
     /**
+     * The room for the plan has another size than before: if all of the plan was in the view it is again, else the
+     * view keeps its zoom and its middle
+     *
+     * @param {cytoscape.Core} cy
+     * @param {Size} before
+     */
+    function resized(cy, { w, h })
+    {
+        const { x1, y1, x2, y2 } = cy.elements().renderedBoundingBox();
+        if (x1 >= 0 && y1 >= 0 && x2 <= w && y2 <= h) {
+            cy.viewport(fitted(cy));
+        } else {
+            cy.panBy({ x: (cy.width() - w) / 2, y: (cy.height() - h) / 2 });
+        }
+    }
+
+    /**
      * Where the nodes go that have no place yet, the others stay: a tile in the middle of what was in its group, the
      * label of a connection in the middle of its ends. Null if one of them has neither, then the plan is laid out.
      *
@@ -106,6 +130,22 @@ define(["./constants"], function (constants) {
         }
 
         return positions;
+    }
+
+    /**
+     * The frames of the open groups with their depth, taken when a drag starts: Cytoscape grows a group with what is
+     * dragged in it
+     *
+     * @param {cytoscape.Core} cy
+     * @return {Frame[]}
+     */
+    function frames(cy)
+    {
+        return cy.nodes('.group').map(group => ({
+            id: group.id(),
+            depth: group.ancestors().length,
+            box: group.boundingBox({ includeLabels: false, includeOverlays: false })
+        }));
     }
 
     /**
@@ -167,5 +207,5 @@ define(["./constants"], function (constants) {
         };
     }
 
-    return { fitted, fit, move, place, options };
+    return { fitted, fit, move, resized, place, frames, options };
 });

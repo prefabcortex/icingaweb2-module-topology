@@ -8,8 +8,9 @@ define(["./text"], function (Text) {
      * @param {CanvasRenderingContext2D} ctx
      * @param {Prim[]} prims
      * @param {Drawing} drawing
+     * @param {boolean} marked Whether their element is marked
      */
-    function paint(ctx, prims, { theme, ruler })
+    function paint(ctx, prims, { theme, ruler, edit }, marked)
     {
         ctx.textRendering = Text.RENDERING;
         ctx.textBaseline = 'alphabetic';
@@ -20,6 +21,10 @@ define(["./text"], function (Text) {
                 ctx.fillStyle = theme.color(prim.fill);
                 ctx.textAlign = prim.align ?? 'start';
                 ctx.fillText(prim.text, prim.x, prim.y);
+                continue;
+            }
+
+            if (prim.edit && ! edit) {
                 continue;
             }
 
@@ -34,8 +39,10 @@ define(["./text"], function (Text) {
             }
 
             if (prim.stroke) {
-                ctx.strokeStyle = theme.color(prim.stroke);
-                ctx.lineWidth = prim.line ?? 1;
+                const select = marked && prim.frame;
+                ctx.strokeStyle = theme.color(select ? 'select' : prim.stroke);
+                ctx.lineWidth = (prim.line ?? 1) + (select ? 1 : 0);
+                ctx.setLineDash(prim.dash ?? []);
                 ctx.stroke(path);
             }
 

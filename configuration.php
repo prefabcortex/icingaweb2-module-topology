@@ -13,6 +13,8 @@ $this->menuSection(N_('Topology'), [
     'priority' => 16
 ]);
 
+$this->provideCssFile('editor.less');
+
 $this->providePermission(Access::EDIT_PERMISSION, $this->translate('Arrange the plans for everyone'));
 $this->provideRestriction(
     Access::VIEW_RESTRICTION,

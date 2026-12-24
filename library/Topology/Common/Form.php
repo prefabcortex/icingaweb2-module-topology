@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Common;
 
+use ipl\Validator\CallbackValidator;
 use ipl\Validator\StringLengthValidator;
 use ipl\Web\Compat\CompatForm;
 
@@ -12,7 +13,28 @@ use ipl\Web\Compat\CompatForm;
  */
 abstract class Form extends CompatForm
 {
+    /** The most bytes the positions of a view may have, far more than a big plan needs */
+    private const MAX_POSITIONS = 1_000_000;
+
     protected ?string $translationDomain = 'topology';
+
+    /**
+     * For the name of a view: its direction, then its collapsed groups, like "right:group:3"
+     */
+    protected static function viewValidator(): CallbackValidator
+    {
+        return new CallbackValidator(fn(mixed $value): bool => is_string($value)
+            && preg_match('/^[a-z]{1,20}(:group:\d{1,10})*$/', $value) === 1 && strlen($value) <= 255);
+    }
+
+    /**
+     * For the positions of a view as JSON. Empty is fine, a field that needs them is required.
+     */
+    protected static function positionsValidator(): CallbackValidator
+    {
+        return new CallbackValidator(fn(mixed $value): bool => ! is_string($value) || $value === ''
+            || (strlen($value) <= self::MAX_POSITIONS && is_array(json_decode($value, true))));
+    }
 
     /**
      * A text field for a name or label, no longer than its column

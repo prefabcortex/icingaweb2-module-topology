@@ -14,14 +14,16 @@ browser, everyone sees them as tabs.
 * Groups, also in other groups. A collapsed group is a tile in the worst state of what is in it.
 * View options: worst state, focus on problems, highlight, line style, direction
 * A tooltip with the state in words, since when, the output of the check and the services with a problem
+* Positions and the saved view are the same for everyone
 * Download a plan as an image, whole and sharp at any zoom
+* An editor: drag, mark, connect, group and delete
 * English and German
 
 ## Documentation
 
 * [Installation](doc/01-Installation.md): requirements, the module and its database
 * [Permissions](doc/02-Permissions.md): who sees and edits which plans
-* [Usage](doc/03-Usage.md): the view and its buttons
+* [Usage](doc/03-Usage.md): the view, the edit mode and its keys
 
 ## Development
 

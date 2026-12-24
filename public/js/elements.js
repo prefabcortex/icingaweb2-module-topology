@@ -8,7 +8,7 @@
  *     state?: string, severity?: number, handled?: true, tip?: TipData, url?: string,
  *     services?: Object<string, number>, minWidth?: number, aboveHeight?: number, width?: number, height?: number,
  *     expand?: number[], unique?: string, beside?: boolean, inside?: ItemData[]}} ItemData
- * @typedef {{data: ItemData, classes?: string}} Item
+ * @typedef {{data: ItemData, classes?: string, selectable?: boolean, grabbable?: boolean}} Item
  */
 
 /**
@@ -17,9 +17,11 @@
  * @typedef {Object<string, cytoscape.Position>} Positions
  */
 
-define(function () {
+define(["./constants"], function (constants) {
 
     "use strict";
+
+    const { CORNER } = constants;
 
     /**
      * The group around each element and group, by id
@@ -174,5 +176,30 @@ define(function () {
         ];
     }
 
-    return { parents: parentsOf, split, sum, collapse };
+    /**
+     * The corner a group is sized to: a node in it that is not seen, where its frame ends on the right and bottom,
+     * less the padding. Cytoscape sizes a group by what is in it.
+     *
+     * @param {string} group
+     */
+    function corner(group)
+    {
+        return { data: { id: group + CORNER, parent: group }, classes: 'corner', selectable: false, grabbable: false };
+    }
+
+    /**
+     * The groups that were sized get their corners
+     *
+     * @param {Item[]} elements
+     * @param {Positions} known
+     * @return {Item[]}
+     */
+    function corners(elements, known)
+    {
+        return [...elements, ...elements
+            .filter(({ data, classes }) => classes === 'group' && known[data.id + CORNER])
+            .map(({ data }) => corner(data.id))];
+    }
+
+    return { parents: parentsOf, split, sum, collapse, corner, corners };
 });

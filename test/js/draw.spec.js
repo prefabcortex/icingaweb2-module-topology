@@ -66,6 +66,25 @@ test('all that an element shows is drawn: icon, title, address, values, what is 
   expect(texts).toEqual(['S', 'web01', '10.0.0.1', 'requests', '1115', '/ 2000', 'load5', '0.3', 'Disk full', '1', '3']);
 });
 
+test('a marked element with its own frame is drawn in the color of marking', async ({ page }) => {
+  await draw(page, [element(1, { label: 'web01', shape: 'cloud', state: 'up' })], { edit: true });
+  const before = await colors(page, await frame(page, 'element:1'));
+  await page.evaluate(() => { cy.getElementById('element:1').select(); });
+  await rendered(page);
+
+  expect(await colors(page, await frame(page, 'element:1'))).not.toEqual(before);
+});
+
+test('the room above an element shows in the edit mode only', async ({ page }) => {
+  const web = [element(1, { label: 'web01', above: [['load5', '0.3']] })];
+  const dashed = async () => (await prims(page, 'element:1')).filter(prim => prim.dash).length;
+  await draw(page, web, { edit: true });
+  expect(await dashed()).toBe(1);
+  await draw(page, web);
+
+  expect(await dashed()).toBe(0);
+});
+
 // What an attacker could put into a field. It must only ever be drawn as text.
 const EVIL = '"><img src=x onerror="window.hacked=1"><script>window.hacked=1</script>';
 
@@ -81,7 +100,7 @@ test('no text of a plan is read as HTML', async ({ page }) => {
     { ...evil(2), data: { ...evil(2).data, parent: 'group:2' } },
     evil(3),
     connection(1, 'element:1', 'element:3', { label: EVIL })
-  ], { collapse: [2], name: EVIL });
+  ], { collapse: [2], edit: true, name: EVIL });
   await page.waitForTimeout(300);
 
   expect(await page.evaluate(() => window.hacked)).toBeUndefined();

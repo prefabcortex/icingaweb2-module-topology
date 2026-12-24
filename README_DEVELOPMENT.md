@@ -49,15 +49,16 @@ Each file in `public/js` is a module for Icinga's `define()`, like those of the 
 them when it serves them, e.g. `label.js` becomes `topology/label`, see `JavaScript::optimizeDefine()`. Write the
 paths of what a file needs in double quotes, Icinga reads them as JSON.
 
-Icinga Web sends only `module.js` with its own scripts to every page. It loads the others when a plan is shown:
-`ScriptController` serves them as `topology/script/plan`. A new file has to be listed there and in
-`test/js/plan.html`.
+Icinga Web sends only `module.js` with its own scripts to every page. It loads the others when a plan is shown, and
+those of the edit mode when it starts: `ScriptController` serves them as `topology/script/plan` and
+`topology/script/edit`. A new file has to be listed there and in `test/js/plan.html`. What the edit mode brings is
+not passed in by `define()`: `module.js` creates the editor and gives it to the plan as `topology.editor`.
 
 `./lint.sh` checks them, its rules and packages are in `test/lint`. TypeScript only reads the types in the comments
 (JSDoc), nothing is built, and it is strict: every parameter needs a type, and what may be null has to be checked.
 It checks each file on its own, it does not follow `define()` from one file to another: there the tests in `test/js`
 catch the mistakes. Types used in several files, like `Prim` in `rows.js`, are declared above `define()`.
-`TopologyApp` describes what other files use of `Topology`, keep it in line.
+`TopologyApp` and `EditMode` describe what other files use of `Topology` and `Editor`, keep them in line.
 
 All of a plan is drawn into the canvas of Cytoscape: the server sends only data (`TopologyPlan.php`), and every text
 of it is drawn as text with `fillText()`. So a picture of the plan has all of it, and no name of a host can be read
@@ -80,7 +81,7 @@ Sent to every page:
 
 For a plan:
 
-* `topology.js`: draws a plan, `draw()` puts the parts together
+* `topology.js`: draws a plan, `draw()` puts the parts together, and sends the hidden forms of the edit mode
 * `constants.js`: what several files share
 * `shapes.js`: the shapes of an element besides a box, like cloud or database
 * `elements.js`: the elements from the server prepared for Cytoscape: labels of connections, collapsed groups
@@ -100,10 +101,17 @@ For a plan:
 * `collapse.js`: collapsing and expanding a group
 * `pointer.js`: the mouse: clicks, double clicks, highlight
 
+For the edit mode:
+
+* `editor.js`: the events of the edit mode, the keys, and dragging on a plan
+* `drag.js`: dragging an element or group: snapping, the group it goes into, and sizing a group by its corner
+* `marking.js`: marking and the buttons for what is marked
+
 ## CSS
 
-`public/css/module.less` has the page, the menu, the tooltip and the colors of the plan, Icinga Web puts it under the
-selector of the module. The plan itself has no CSS, it is drawn. Its colors are the variables
+`public/css/module.less` has the page, the menu, the tooltip and the colors of the plan, `editor.less` the edit mode.
+`configuration.php` names the second, Icinga Web puts both under the selector of the module. A new file has to be
+named there and in `test/js/plan.less`. The plan itself has no CSS, it is drawn. Its colors are the variables
 `--topology-...` in `module.less`.
 
 ## JavaScript libraries
@@ -121,7 +129,7 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 
 ```
 ./frontend.sh                     # all tests
-./frontend.sh state.spec.js       # one file
+./frontend.sh drag.spec.js        # one file
 ./frontend.sh -g "group"          # the tests with "group" in their name
 ```
 
@@ -129,9 +137,13 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 * `layout.spec.js`: sizes and places of labels, groups and shapes
 * `state.spec.js`: collapsed groups, the state colors and the focus on problems
 * `places.spec.js`: saved places, labels following the view, fitting the plan
+* `size.spec.js`: sizing a group by its corner
 * `draw.spec.js`: what is drawn into the canvas: each shape, hostile text, the method of Cytoscape it needs
 * `image.spec.js`: the picture of a plan and its download
-* `view.spec.js`: the mouse, clicks and hover
+* `view.spec.js`: the mouse in the view mode, clicks and hover
+* `edit.spec.js`: marking, the buttons and the keys in the edit mode
+* `drag.spec.js`: dragging and dropping in the edit mode
+* `menu.spec.js`: the menu of the right mouse button
 * `tip.spec.js`: the tooltip, when it shows and goes, and its place
 * `lines.spec.js`: the lines, also those beside elements
 

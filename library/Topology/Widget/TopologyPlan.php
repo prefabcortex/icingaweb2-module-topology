@@ -40,7 +40,8 @@ final class TopologyPlan extends BaseHtmlElement
         private readonly array $items,
         private readonly array $layouts,
         private readonly View $view,
-        private readonly View $saved
+        private readonly View $saved,
+        private readonly bool $edit
     ) {
         $this->translationDomain = 'topology';
     }
@@ -57,8 +58,10 @@ final class TopologyPlan extends BaseHtmlElement
             'data-direction'        => $this->view->direction,
             'data-focus'            => $this->view->focus ? 'problems' : null,
             'data-highlight'        => $this->view->highlight ? 'hover' : null,
+            'data-edit'             => $this->edit ? 'edit' : null,
             'data-collapse'         => implode(',', $this->view->collapse),
             'data-collapse-default' => implode(',', $this->saved->collapse),
+            'data-failed'           => $this->edit ? $this->translate('The change was not saved') : null,
             'data-undrawn'          => $this->translate('The plan cannot be drawn, see the log of the browser'),
             'data-words'            => Json::encode($this->words()),
             'data-elements'         => Json::encode(array_values($this->items)),

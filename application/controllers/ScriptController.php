@@ -42,6 +42,9 @@ final class ScriptController extends CompatController
         'topology.js'
     ];
 
+    /** The scripts of the edit mode */
+    private const EDIT = ['drag.js', 'marking.js', 'editor.js'];
+
     public function init(): void
     {
         // This is a script, not a page
@@ -56,6 +59,11 @@ final class ScriptController extends CompatController
     public function planAction(): void
     {
         $this->send(self::PLAN);
+    }
+
+    public function editAction(): void
+    {
+        $this->send(self::EDIT);
     }
 
     /**

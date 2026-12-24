@@ -1,9 +1,12 @@
 /**
  * What the other scripts use of the Topology below
  *
- * @typedef {{icinga: IcingaApp, plans: Map<HTMLElement, cytoscape.Core>, hovered: ?string, resting: ?Resting,
- *     before: ?Before, drawn: (element: Element) => ?cytoscape.Core,
- *     show: (container: HTMLElement, url: URL) => void}} TopologyApp
+ * @typedef {Object<string, string|number|undefined>} Fields
+ * @typedef {{icinga: IcingaApp, plans: Map<HTMLElement, cytoscape.Core>, editor: ?EditMode, hovered: ?string,
+ *     resting: ?Resting, before: ?Before, drawn: (element: Element) => ?cytoscape.Core,
+ *     show: (container: HTMLElement, url: URL) => void,
+ *     submit: (container: HTMLElement, form: HTMLFormElement, fields: Fields, save: () => void, url?: URL) => void,
+ *     send: (container: HTMLElement, form: HTMLFormElement, fields: Fields) => Promise<void>}} TopologyApp
  */
 
 define([
@@ -16,6 +19,9 @@ define([
 
     cytoscape.use(cytoscapeElk);
 
+    // The parameters of the view, see ViewForm
+    const VIEW = ['worst', 'focus', 'highlight', 'lines', 'direction', 'collapse'];
+
     class Topology extends Icinga.EventListener {
         /**
          * @param {IcingaApp} icinga
@@ -27,6 +33,9 @@ define([
             // The drawing of each plan on the page, by its container
             /** @type {Map<HTMLElement, cytoscape.Core>} */
             this.plans = new Map();
+            // The edit mode, module.js sets it when its scripts are loaded, see editor.js
+            /** @type {?EditMode} */
+            this.editor = null;
             // The id of what the mouse is on, it stays when Icinga reloads the plan
             /** @type {?string} */
             this.hovered = null;
@@ -34,7 +43,7 @@ define([
             /** @type {?Resting} */
             this.resting = null;
             // Icinga reloads the plan every 10s, keep the layout and the view
-            /** @type {Map<string, {positions: Positions, viewport: Viewport}>} */
+            /** @type {Map<string, {positions: Positions, viewport: Viewport, edit?: string, size: Size}>} */
             this.views = new Map();
             // Where a plan was before a group collapsed or expanded, see Collapse.toggle()
             /** @type {?Before} */
@@ -127,7 +136,7 @@ define([
          */
         draw(container, theme = Theme.read(container))
         {
-            const { plan, lines, direction, focus, highlight } = container.dataset;
+            const { plan, lines, direction, focus, highlight, edit } = container.dataset;
             const { groups: collapsed, saved: collapsedDefault } = Collapse.state(container);
             // Each direction and each set of collapsed groups has its own places
             /** @param {Iterable<string>} groups */
@@ -144,11 +153,12 @@ define([
             ]));
 
             const all = Elements.sum(Elements.split(JSON.parse(/** @type {string} */ (container.dataset.elements))));
-            const elements = Elements.collapse(all, collapsed);
+            const elements = Elements.corners(Elements.collapse(all, collapsed), known);
             /** @type {Drawing} */
-            const drawing = { theme, ruler: Text.ruler(theme), arts: new Map() };
+            const drawing = { theme, ruler: Text.ruler(theme), arts: new Map(), edit: Boolean(edit) };
             /** @type {Item[]} */
-            const drawn = elements.filter((/** @type {Item} */ { data }) => ! data.source);
+            const drawn = elements.filter((/** @type {Item} */ { data, classes }) => ! data.source
+                && classes !== 'corner');
             drawn.forEach((element, index) => {
                 drawing.arts.set(element.data.id, Art.create(drawing, element));
                 element.data.unique = Renderer.unique(index);
@@ -161,17 +171,30 @@ define([
                 layout: { name: 'preset', fit: false },
                 minZoom: 0.2,
                 maxZoom: 3,
-                autounselectify: true,
-                boxSelectionEnabled: false
+                // Marking is selecting, only in the edit mode
+                autounselectify: ! edit,
+                boxSelectionEnabled: Boolean(edit)
             });
             this.plans.set(container, cy);
-            cy.nodes().ungrabify().panify();
+            // Elements move in the edit mode only, groups and tiles by their header, see editor.js
+            (edit ? cy.nodes('.group, .tile') : cy.nodes()).ungrabify().panify();
             if (! Renderer.extend(cy, drawing)) {
                 this.icinga.logger.error('Topology: Cytoscape has no drawNode() to extend, see renderer.js');
                 this.icinga.loader.createNotice('error', container.dataset.undrawn ?? '');
             }
 
-            cy.on('viewport layoutstop', () => this.views.set(key, Collapse.places(cy)));
+            // Also the corner of a group, once it got one
+            const placed = () => Collapse.places(cy).positions;
+            const save = () => this.views.set(key, {
+                ...Collapse.places(cy), edit, size: { w: cy.width(), h: cy.height() }
+            });
+            cy.on('dragfree viewport layoutstop', save);
+
+            // Only loaded in the edit mode, see module.js. Before the layout, it saves the places of a new one.
+            const editing = edit
+                ? /** @type {EditMode} */ (this.editor)
+                    .start({ container, cy, view, placed, save })
+                : null;
 
             const before = this.before?.plan === plan ? this.before : null;
             this.before = null;
@@ -184,8 +207,14 @@ define([
                     Collapse.arrive(cy, before, before.viewport);
                 } else {
                     cy.viewport(saved?.viewport ?? Layout.fitted(cy));
+                    // The tools of the edit mode came or went
+                    if (saved && saved.edit !== edit) {
+                        Layout.resized(cy, saved.size);
+                    }
                 }
             } else {
+                // ELK knows nothing of the size of a group, its corners are gone after a layout
+                cy.remove('.corner');
                 cy.layout(Layout.options(cy, direction, () => {
                     if (before) {
                         Collapse.arrive(cy, before, Collapse.places(cy).viewport);
@@ -198,18 +227,84 @@ define([
             cy.on('tapstart', () => { refresh.suspendAutorefresh = ''; });
             cy.on('tapend', () => { delete refresh.suspendAutorefresh; });
 
-            Pointer.pointer(this, container, cy, { focus, highlight });
+            Pointer.pointer(this, container, cy, { edit, focus, highlight }, editing);
 
             return cy;
         }
 
         /**
-         * Shows the plan with another view
+         * Shows the plan with another view. In the edit mode, the view is saved for everyone, the URL keeps none of it.
          *
          * @param {HTMLElement} container
          * @param {URL} url
          */
         show(container, url)
+        {
+            /** @type {?HTMLFormElement} */
+            const form = /** @type {HTMLElement} */ (container.parentElement).querySelector('.topology-view');
+            if (! form) {
+                this.load(container, url);
+                return;
+            }
+
+            const fields = Object.fromEntries(VIEW.filter(name => url.searchParams.has(name))
+                .map(name => [name, url.searchParams.get(name)]));
+            VIEW.forEach(name => url.searchParams.delete(name));
+            this.submit(container, form, /** @type {Fields} */ (fields), () => {}, url);
+        }
+
+        /**
+         * Sends a hidden form of the edit mode with some fields set, then loads the plan again
+         *
+         * @param {HTMLElement} container
+         * @param {HTMLFormElement} form
+         * @param {Fields} fields
+         * @param {() => void} save Called if the change was saved
+         * @param {URL} url The plan to load then
+         */
+        submit(container, form, fields, save, url = Collapse.state(container).url)
+        {
+            this.send(container, form, fields).then(() => {
+                save();
+                this.load(container, url);
+            }, () => {
+                // As it is on the server
+                this.before = null;
+                this.load(container, Collapse.state(container).url);
+            });
+        }
+
+        /**
+         * Sends a hidden form of the edit mode with some fields set, and tells the user if that fails
+         *
+         * @param {HTMLElement} container
+         * @param {HTMLFormElement} form
+         * @param {Fields} fields
+         * @return {Promise<void>} Rejected if the change was not saved
+         */
+        send(container, form, fields)
+        {
+            const data = new FormData(form);
+            for (const [name, value] of Object.entries(fields)) {
+                data.set(name, String(value));
+            }
+
+            return fetch(form.getAttribute('action') ?? '', { method: 'POST', body: data }).then(response => {
+                if (! response.ok) {
+                    throw new Error(String(response.status));
+                }
+            }).catch(error => {
+                this.icinga.loader.createNotice('error', container.dataset.failed);
+
+                throw error;
+            });
+        }
+
+        /**
+         * @param {HTMLElement} container
+         * @param {URL} url
+         */
+        load(container, url)
         {
             const target = /** @type {HTMLElement} */ (container.closest('.container'));
             this.icinga.loader.loadUrl(url.pathname + url.search, $(target));

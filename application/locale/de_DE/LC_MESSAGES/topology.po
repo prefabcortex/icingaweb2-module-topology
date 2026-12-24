@@ -21,6 +21,7 @@ msgid "Topology"
 msgstr "Topologie"
 
 #: application/controllers/IndexController.php
+#: library/Topology/Access/ChecksAccess.php
 msgid "Unknown plan"
 msgstr "Unbekannter Plan"
 
@@ -48,6 +49,14 @@ msgstr "Änderungen speichern"
 #: application/forms/DatabaseConfigForm.php
 msgid "The SQL database resource with the plans, see resources.ini"
 msgstr "Die SQL-Datenbank-Ressource mit den Plänen, siehe resources.ini"
+
+#: application/forms/EditForm.php
+msgid "A group cannot be connected to what is in it"
+msgstr "Eine Gruppe lässt sich nicht mit etwas verbinden, das in ihr ist"
+
+#: application/forms/EditForm.php
+msgid "New group"
+msgstr "Neue Gruppe"
 
 #: application/forms/PlanForm.php
 msgid "Name"
@@ -83,6 +92,68 @@ msgstr ""
 "Nur die Pläne mit diesen Namen anzeigen, durch Kommas getrennt, * steht für "
 "beliebigen Text"
 
+#: library/Topology/Widget/Editor.php
+msgid "Click to mark, Shift and click to mark more."
+msgstr "Klicken markiert, mit Umschalt weitere."
+
+#: library/Topology/Widget/Editor.php
+msgid "Connect"
+msgstr "Verbinden"
+
+#: library/Topology/Widget/Editor.php
+msgid ""
+"Connect two marked elements or groups, from the one marked first, or "
+"disconnect them"
+msgstr ""
+"Zwei markierte Elemente oder Gruppen verbinden, ausgehend vom zuerst "
+"markierten, oder sie trennen"
+
+#: library/Topology/Widget/Editor.php
+msgid "Delete"
+msgstr "Löschen"
+
+#: library/Topology/Widget/Editor.php
+msgid "Delete what is marked, a group is dissolved"
+msgstr "Markiertes löschen, eine Gruppe wird dabei aufgelöst"
+
+#: library/Topology/Widget/Editor.php
+msgid "Disconnect"
+msgstr "Trennen"
+
+#: library/Topology/Widget/Editor.php
+msgid ""
+"Dissolve the marked groups: what is in them moves to the group around them"
+msgstr "Markierte Gruppen auflösen: ihr Inhalt wandert in die Gruppe darum"
+
+#: library/Topology/Widget/Editor.php
+msgid "Each change is saved at once."
+msgstr "Jede Änderung wird sofort gespeichert."
+
+#: library/Topology/Widget/Editor.php
+msgid "Group"
+msgstr "Gruppieren"
+
+#: library/Topology/Widget/Editor.php
+msgid "Marked"
+msgstr "Markiert"
+
+#: library/Topology/Widget/Editor.php
+msgid "Plan"
+msgstr "Plan"
+
+#: library/Topology/Widget/Editor.php
+msgid "Put what is marked, if it is in the same group, into a new group"
+msgstr ""
+"Markiertes in eine neue Gruppe legen, wenn es in derselben Gruppe liegt"
+
+#: library/Topology/Widget/Editor.php
+msgid "Reset layout"
+msgstr "Layout zurücksetzen"
+
+#: library/Topology/Widget/Editor.php
+msgid "Ungroup"
+msgstr "Gruppe auflösen"
+
 #: library/Topology/Widget/NoPlans.php
 msgid "No plans configured."
 msgstr "Keine Pläne konfiguriert."
@@ -90,6 +161,10 @@ msgstr "Keine Pläne konfiguriert."
 #: library/Topology/Widget/PlanControls.php
 msgid "Angular"
 msgstr "Eckig"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Arrange the plan and its view for everyone"
+msgstr "Plan und Ansicht für alle anordnen"
 
 #: library/Topology/Widget/PlanControls.php
 msgid "Collapse all groups"
@@ -100,12 +175,20 @@ msgid "Curved"
 msgstr "Geschwungen"
 
 #: library/Topology/Widget/PlanControls.php
+msgid "Done"
+msgstr "Fertig"
+
+#: library/Topology/Widget/PlanControls.php
 msgid "Download image"
 msgstr "Bild herunterladen"
 
 #: library/Topology/Widget/PlanControls.php
 msgid "Download the whole plan as an image"
 msgstr "Den ganzen Plan als Bild herunterladen"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Edit"
+msgstr "Bearbeiten"
 
 #: library/Topology/Widget/PlanControls.php
 msgid "Expand all groups"
@@ -118,6 +201,10 @@ msgstr "Fokus auf Probleme: alles abblenden, was in Ordnung ist"
 #: library/Topology/Widget/PlanControls.php
 msgid "Highlight: fade everything but what the mouse is on"
 msgstr "Hervorheben: alles abblenden außer dem, worauf die Maus zeigt"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Leave the edit mode, each change is saved already"
+msgstr "Bearbeitungsmodus verlassen, jede Änderung ist schon gespeichert"
 
 #: library/Topology/Widget/PlanControls.php
 msgid "Left to right"
@@ -205,6 +292,10 @@ msgstr ""
 #, php-format
 msgid "+%d more"
 msgstr "+%d weitere"
+
+#: library/Topology/Widget/TopologyPlan.php
+msgid "The change was not saved"
+msgstr "Die Änderung wurde nicht gespeichert"
 
 #: library/Topology/Widget/TopologyPlan.php
 msgid "The plan cannot be drawn, see the log of the browser"

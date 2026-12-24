@@ -6,7 +6,7 @@
 
 /**
  * What is drawn for an element, connection or group besides its frame, and where its parts are: "label", "above"
- * and "badges" of an element, "header", "title" and "button" of a group
+ * and "badges" of an element, "header", "title", "button" and "corner" of a group
  *
  * @typedef {{prims: Prim[], boxes: Object<string, Place>}} Art
  */
@@ -14,7 +14,7 @@
 /**
  * What the drawing of a plan needs. arts: by id, what does not change with the size of its element.
  *
- * @typedef {{theme: Theme, ruler: Ruler, arts: Map<string, Art>}} Drawing
+ * @typedef {{theme: Theme, ruler: Ruler, arts: Map<string, Art>, edit: boolean}} Drawing
  */
 
 define(["./constants", "./shapes", "./text", "./rows", "./label"], function (constants, SHAPES, Text, Rows, Label) {
@@ -37,6 +37,8 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
     // How far the badges go below an element
     const BADGES_BELOW = 26;
 
+    // The size of the corner a group is sized by
+    const CORNER = 14;
 
     // The color of a state, paler if handled, see GraphItem::state()
     /** @param {ItemData} data */
@@ -67,7 +69,7 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
      */
     function create(drawing, { data, classes = '' })
     {
-        const { theme, ruler } = drawing;
+        const { theme, ruler, edit } = drawing;
         /** @type {Art} */
         const art = { prims: [], boxes: {} };
         /** @type {(name: string, block: Block, x: number, y: number) => void} */
@@ -91,7 +93,7 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
             art.prims.push({
                 path: Label.round(width - LINE, height - LINE, 0.25 * Rows.SIZE),
                 x: (LINE - width) / 2, y: (LINE - height) / 2,
-                fill: 'body', stroke: data.state ? tone(data) : 'label-line', line: LINE
+                fill: 'body', stroke: data.state ? tone(data) : 'label-line', line: LINE, frame: true
             });
             add('label', inner, -inner.w / 2, -inner.h / 2);
 
@@ -117,7 +119,7 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
         if (shape?.outline) {
             art.prims.push({
                 path: shape.outline(width, height), x: -width / 2, y: -height / 2,
-                fill: 'element', stroke: tone(data), line: 2
+                fill: 'element', stroke: tone(data), line: 2, frame: true
             });
         }
 
@@ -127,9 +129,16 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
         let wide = 0;
         if (data.above) {
             const above = Label.above(ruler, data.above, width + 2);
-            add('above', above, -above.w / 2, -bottom - above.h);
+            const top = -bottom - above.h;
+            add('above', above, -above.w / 2, top);
             data.aboveHeight = Math.round(above.h);
             wide = above.w;
+            if (edit) {
+                art.prims.push({
+                    path: `M0 0H${above.w}V${above.h}H0Z`, x: -above.w / 2, y: top,
+                    stroke: 'line', line: 1, dash: [3, 3], edit: true
+                });
+            }
         }
 
         if (data.services) {
@@ -148,13 +157,14 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
     }
 
     /**
-     * The header of a group or tile, as wide as it is now
+     * The header of a group or tile, as wide as it is now. In the edit mode, a group with something in it has the
+     * corner it is sized by.
      *
      * @param {Drawing} drawing
      * @param {cytoscape.NodeSingular} node
      * @return {Art}
      */
-    function frame({ theme, ruler }, node)
+    function frame({ theme, ruler, edit }, node)
     {
         const [w, h] = [node.outerWidth(), node.outerHeight()];
         const tile = node.hasClass('tile');
@@ -172,7 +182,7 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
         const art = {
             prims: [
                 { path: outline + 'Z', ...at, fill: 'header' },
-                { path: outline, ...at, stroke: 'line', line: LINE },
+                { path: outline, ...at, stroke: 'line', line: LINE, frame: true },
                 ...Rows.move(title.prims, inner.x, inner.y),
                 {
                     text: glyph, size: TITLE, fill: 'text-light', icon: true,
@@ -187,6 +197,15 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
                 button: { x: -inner.x - wide - 4, y: top, w: wide + 8, h: HEADER }
             }
         };
+
+        if (edit && ! tile && node.isParent()) {
+            const corner = { x: w / 2 - CORNER, y: h / 2 - CORNER, w: CORNER, h: CORNER };
+            art.boxes.corner = corner;
+            art.prims.push({
+                path: `M${CORNER - 1} 0V${CORNER - 5}A4 4 0 0 1 ${CORNER - 5} ${CORNER - 1}H0`,
+                x: corner.x, y: corner.y, stroke: 'line', line: 2, edit: true
+            });
+        }
 
         return art;
     }

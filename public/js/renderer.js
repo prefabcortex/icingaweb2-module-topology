@@ -46,7 +46,7 @@ define(["./art", "./paint"], function (Art, Paint) {
             }
 
             for (const art of arts) {
-                Paint.paint(ctx, art.prims, drawing);
+                Paint.paint(ctx, art.prims, drawing, node.selected());
             }
 
             ctx.restore();

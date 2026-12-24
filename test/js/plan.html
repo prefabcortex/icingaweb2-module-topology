@@ -24,6 +24,8 @@
     /* module.less makes it relative, so it needs a height of its own */
     .content { height: 100%; }
     .topology-plan { width: 1000px; height: 700px; }
+    /* The edit mode has the tools (220px) on the left, see module.less */
+    .topology-plan[data-edit] { width: 680px; }
   </style>
   <script src="node_modules/jquery/dist/jquery.min.js"></script>
   <!-- In the order of ScriptController -->
@@ -31,7 +33,7 @@
   <script src="../../public/js/vendor/elk.bundled.min.js"></script>
   <script src="../../public/js/vendor/cytoscape-elk.js"></script>
   <script>
-    // Just enough of Icinga: its EventListener, and a loader that records
+    // Just enough of Icinga: its EventListener, a loader that records, and fetch that records what is sent
     window.Icinga = {
       EventListener: class {
         constructor(icinga) {
@@ -54,8 +56,13 @@
       }
     };
 
+    window.sent = [];
     window.loaded = [];
     window.notices = [];
+    window.fetch = (url, { body }) => {
+      window.sent.push({ url, fields: Object.fromEntries(body) });
+      return Promise.resolve({ ok: true });
+    };
     window.icinga = {
       logger: console,
       loader: {
@@ -108,12 +115,17 @@
   <script src="../../public/js/collapse.js"></script>
   <script src="../../public/js/pointer.js"></script>
   <script src="../../public/js/topology.js"></script>
+  <script src="../../public/js/drag.js"></script>
+  <script src="../../public/js/marking.js"></script>
+  <script src="../../public/js/editor.js"></script>
 </head>
 <body>
   <div id="main"><div id="col1" class="container icinga-module module-topology"><div class="content"></div></div></div>
   <script>
     window.topology = new (require('topology/topology'))(window.icinga);
     window.topology.bind($(document));
+    window.topology.editor = new (require('topology/editor'))(window.icinga, window.topology);
+    window.topology.editor.bind($(document));
   </script>
 </body>
 </html>

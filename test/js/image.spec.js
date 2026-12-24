@@ -48,6 +48,20 @@ test('the picture has the texts of the plan', async ({ page }) => {
   expect(after.sum).not.toBe(before.sum);
 });
 
+test('the picture has nothing of the edit mode: no marking, no corner, no room above an element', async ({ page }) => {
+  const sized = { ...positions, 'group:1:corner': at(300, 300) };
+  await draw(page, plan(), { positions: sized });
+  const view = await picture(page);
+  await draw(page, plan(), { positions: sized, edit: true });
+  await mark(page, 'element:1', 'element:2', 'group:1');
+  await rendered(page);
+
+  expect(await picture(page)).toEqual(view);
+  // The plan itself stays as it is
+  expect(await page.evaluate(() => cy.$(':selected').length)).toBe(3);
+  expect(await page.locator('.topology-picture').count()).toBe(0);
+});
+
 test('a plan too big for a canvas gets a smaller picture', async ({ page }) => {
   await draw(page, plan(), { positions });
   const scale = (w, h) => page.evaluate(([w, h]) => require('topology/image').scale(w, h), [w, h]);
@@ -90,4 +104,12 @@ test('show the whole plan in the menu fits the view', async ({ page }) => {
   await page.locator('.topology-menu-item', { hasText: 'Show the whole plan' }).click();
 
   await expect.poll(() => page.evaluate(() => cy.zoom())).toBeCloseTo(fitted);
+});
+
+test('in the edit mode the menu of an element ends with the download', async ({ page }) => {
+  await draw(page, plan(), { positions, edit: true });
+  const { x, y } = centre(await frame(page, 'element:2'));
+  await page.mouse.click(x, y, { button: 'right' });
+
+  expect(await items(page)).toEqual(['Connect', 'Group', 'Ungroup', 'Delete', 'Download image']);
 });

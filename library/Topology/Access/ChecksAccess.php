@@ -6,6 +6,7 @@ namespace Icinga\Module\Topology\Access;
 
 use Icinga\Module\Topology\Common\Database;
 use Icinga\Module\Topology\Model\Plan;
+use ipl\Stdlib\Filter;
 
 /**
  * The access checks of the controllers: which plans the user sees, and which plan or row they may change
@@ -25,5 +26,24 @@ trait ChecksAccess
         $access = Access::ofUser();
 
         return array_filter(Plan::all(Database::get()), fn(Plan $plan): bool => $access->sees($plan->name));
+    }
+
+    /**
+     * The plan of the parameter "plan", only for those who may edit it
+     *
+     * This is the access check of every action that changes a plan, so it is their first line. It ends the request
+     * if the user has no {@see Access::EDIT_PERMISSION}, if there is no such plan, or if the roles of the user do
+     * not let them see and edit it. What it returns is the only plan the action may use from then on.
+     */
+    private function editablePlan(): Plan
+    {
+        $this->assertPermission(Access::EDIT_PERMISSION);
+        $id = filter_var($this->params->get('plan'), FILTER_VALIDATE_INT);
+        $plan = $id === false ? null : Plan::on(Database::get())->filter(Filter::equal('id', $id))->first();
+        if ($plan === null || ! Access::ofUser()->edits($plan->name)) {
+            $this->httpNotFound($this->translate('Unknown plan'));
+        }
+
+        return $plan;
     }
 }

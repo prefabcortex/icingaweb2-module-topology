@@ -1,7 +1,8 @@
 # Permissions
 
-Everyone with access to the module (`module/topology`) sees the plans. With `topology/edit` you can create plans.
-The configuration tab needs `config/modules`.
+Everyone with access to the module (`module/topology`) sees the plans. With `topology/edit` you can change them for
+everyone: create plans, use the edit mode, save the view and the positions. The configuration tab
+needs `config/modules`.
 
 Two restrictions limit this to some plans. Each is a list of plan names separated by commas, `*` stands for any text,
 like `Office, Customer *`. Without them a role sees and edits all plans.

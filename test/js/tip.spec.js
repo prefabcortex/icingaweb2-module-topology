@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const {
-  element, group, connection, draw, frame, labelBox, centre, picture, expectInside
+  element, group, connection, draw, frame, labelBox, centre, drag, picture, expectInside
 } = require('./plan');
 
 const at = (x, y) => ({ x, y });
@@ -199,6 +199,17 @@ test('the tooltip does not move with the mouse inside its element', async ({ pag
   await wait(page);
 
   expect((await boxes(page)).box).toEqual(box);
+});
+
+test('the edit mode has tooltips, but not during a drag', async ({ page }) => {
+  await draw(page, [web()], { edit: true });
+  await rest(page, 'element:1');
+  await expect(tip(page)).toBeVisible();
+  const from = await spot(page, 'element:1');
+  await drag(page, from, at(from.x + 60, from.y + 40), { during: async () => {
+    await wait(page);
+    await expect(tip(page)).toHaveCount(0);
+  } });
 });
 
 test('the tooltip stays when Icinga loads the plan again', async ({ page }) => {

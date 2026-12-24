@@ -1,11 +1,12 @@
 /**
  * What is drawn: a text, or a path as SVG writes it. The colors are names of the theme. x and y are where the text
  * starts on its baseline, or where 0, 0 of the path is.
+ * frame: it is blue and wider if its element is marked. edit: only drawn in the edit mode.
  *
  * @typedef {{text: string, x: number, y: number, size: number, fill: string, bold?: boolean, icon?: boolean,
  *     align?: CanvasTextAlign}} TextPrim
- * @typedef {{path: string, x: number, y: number, fill?: string, stroke?: string, line?: number, opacity?: number}}
- *     PathPrim
+ * @typedef {{path: string, x: number, y: number, fill?: string, stroke?: string, line?: number, opacity?: number,
+ *     dash?: number[], frame?: boolean, edit?: boolean}} PathPrim
  * @typedef {TextPrim|PathPrim} Prim
  */
 

@@ -185,7 +185,7 @@ define(["./constants"], function (constants) {
 
         cy.on('mousemove', event => {
             const target = at(event);
-            // With a button down the plan is dragged
+            // With a button down something is dragged, sized or marked
             if (target === cy || target.isParent() || event.originalEvent.buttons
                 || container.querySelector('.topology-menu')) {
                 hide();

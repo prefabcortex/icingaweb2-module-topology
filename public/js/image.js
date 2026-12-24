@@ -12,7 +12,7 @@ define(["./style", "./renderer"], function (Style, Renderer) {
     const MARGIN = 20;
 
     // What the mouse did to an element is not part of the picture
-    const TRANSIENT = /\bfaded\b/g;
+    const TRANSIENT = /\b(faded|snapped|target)\b/g;
 
     // Not good in the name of a file
     const UNSAFE = /[\\/:*?"<>|\s]+/g;
@@ -29,8 +29,9 @@ define(["./style", "./renderer"], function (Style, Renderer) {
     }
 
     /**
-     * The whole plan as a PNG. Zoom and place of the view do not matter. A copy of the plan that is not shown is
-     * drawn for it, the picture is Cytoscape's own, put on the background with room around it.
+     * The whole plan as a PNG, as it is without the edit mode: nothing marked, no corners. Zoom and place of the
+     * view do not matter. A copy of the plan that is not shown is drawn for it, the picture is Cytoscape's own, put
+     * on the background with room around it.
      *
      * @param {cytoscape.Core} cy
      * @return {Promise<Blob>}
@@ -39,7 +40,7 @@ define(["./style", "./renderer"], function (Style, Renderer) {
     {
         const container = /** @type {HTMLElement} */ (cy.container());
         /** @type {Drawing} */
-        const drawing = cy.scratch('drawing');
+        const drawing = { ...cy.scratch('drawing'), edit: false };
         const { lines, direction } = container.dataset;
         const holder = document.createElement('div');
         holder.className = 'topology-picture';
@@ -48,6 +49,7 @@ define(["./style", "./renderer"], function (Style, Renderer) {
             container: holder,
             elements: /** @type {cytoscape.ElementDefinition[]} */ (cy.elements().jsons()).map(json => ({
                 ...json,
+                selected: false,
                 classes: String(json.classes ?? '').replace(TRANSIENT, '')
             })),
             style: Style.stylesheet(drawing.theme.color, lines, direction),
