@@ -9,6 +9,7 @@ use Icinga\Module\Topology\Access\ChecksAccess;
 use Icinga\Module\Topology\Common\Database;
 use Icinga\Module\Topology\Common\HandlesForms;
 use Icinga\Module\Topology\Common\Objects;
+use Icinga\Module\Topology\Extension\Extensions;
 use Icinga\Module\Topology\Forms\EditForm;
 use Icinga\Module\Topology\Forms\ElementForm;
 use Icinga\Module\Topology\Forms\ElementPropertiesForm;
@@ -27,10 +28,12 @@ final class ElementController extends Controller
     {
         $plan = $this->editablePlan();
 
-        $this->saveAndAnswer(
-            new ElementForm(Database::get(), $plan->id, new Objects($this->getDb())),
-            'Invalid element'
-        );
+        $this->saveAndAnswer(new ElementForm(
+            Database::get(),
+            $plan->id,
+            new Objects($this->getDb()),
+            Extensions::types(Extensions::all())
+        ), 'Invalid element');
     }
 
     /**

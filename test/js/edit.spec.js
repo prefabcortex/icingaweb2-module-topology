@@ -365,3 +365,70 @@ test('keys do nothing below a modal', async ({ page }) => {
 
   expect(await sent(page)).toEqual([]);
 });
+
+test('a longer text of the properties saves them when it was changed', async ({ page }) => {
+  await draw(page, [web(1)], { edit: true });
+  const saved = await page.evaluate(() => {
+    const form = document.createElement('form');
+    const text = document.createElement('textarea');
+    text.className = 'autosubmit';
+    form.append(text);
+    document.querySelector('.topology-properties').replaceChildren(form);
+
+    return new Promise(resolve => {
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        resolve(event.detail.submittedBy === text);
+      });
+      text.value = 'Changed';
+      text.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+
+  expect(saved).toBe(true);
+});
+
+test('the shapes of the shape field are pictures to choose from, a click chooses like the field', async ({ page }) => {
+  await draw(page, [element(1, { label: 'web01' })], { edit: true });
+  const changes = await page.evaluate(() => {
+    const select = document.createElement('select');
+    select.name = 'shape';
+    for (const name of ['box', 'cloud', 'junction', 'virtual', 'sample-ticket', 'sample-striped', 'gone-shape']) {
+      select.add(new Option('The ' + name, name));
+    }
+
+    const properties = document.querySelector('.topology-properties');
+    // As in Icinga Web, see Editor.php
+    properties.classList.add('container');
+    properties.replaceChildren(select);
+    window.changes = [];
+    $(properties).on('change', 'select', event => window.changes.push(event.currentTarget.value));
+    // Twice: the properties are rendered again and again
+    window.topology.editor.pictures(properties);
+    window.topology.editor.pictures(properties);
+
+    return window.changes;
+  });
+  const shapes = page.locator('.topology-shapes button');
+
+  await expect(page.locator('.topology-shapes')).toHaveCount(1);
+  await expect(shapes).toHaveCount(7);
+  await expect(page.locator('.topology-shapes button.active')).toHaveAttribute('title', 'The box');
+  // Each picture has something drawn
+  expect(await shapes.evaluateAll(buttons => buttons.map(button => {
+    const canvas = button.querySelector('canvas');
+
+    return new Set(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data).size > 1;
+  }))).not.toContain(false);
+  expect(changes).toEqual([]);
+  // What a shape paints inside is in its picture, in the size of the picture
+  expect(await page.evaluate(() => window.sample.inside.width)).toBe(44);
+
+  await shapes.nth(1).click();
+  await expect(page.locator('.topology-shapes button.active')).toHaveAttribute('title', 'The cloud');
+  expect(await page.evaluate(() => [document.querySelector('select').value, window.changes]))
+    .toEqual(['cloud', ['cloud']]);
+  // The one that is chosen already saves nothing
+  await shapes.nth(1).click();
+  expect(await page.evaluate(() => window.changes)).toEqual(['cloud']);
+});

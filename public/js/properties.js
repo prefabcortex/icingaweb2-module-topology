@@ -22,6 +22,21 @@ define(function () {
     }
 
     /**
+     * Saves the properties when a longer text was changed, like Icinga Web does for the other fields with the class
+     * "autosubmit": it does not for a textarea
+     *
+     * @param {HTMLTextAreaElement} textarea
+     */
+    function submit(textarea)
+    {
+        textarea.form?.dispatchEvent(new CustomEvent('submit', {
+            cancelable: true,
+            bubbles: true,
+            detail: { submittedBy: textarea }
+        }));
+    }
+
+    /**
      * Focuses the field a click asked for, like "info" after a click above an element
      *
      * @param {EditMode} editor
@@ -91,5 +106,5 @@ define(function () {
         };
     }
 
-    return { ICON, preview, focus, panel };
+    return { ICON, preview, focus, panel, submit };
 });

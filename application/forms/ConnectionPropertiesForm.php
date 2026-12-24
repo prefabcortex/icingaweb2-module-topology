@@ -8,6 +8,9 @@ use Icinga\Module\Icingadb\Model\Service;
 use Icinga\Module\Topology\Common\Form;
 use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Common\PropertyFields;
+use Icinga\Module\Topology\Extension\Sections;
+use Icinga\Module\Topology\Hook\V1\Item;
+use Icinga\Module\Topology\Hook\V1\Kind;
 use Icinga\Module\Topology\Model\Connection as ConnectionModel;
 use Icinga\Module\Topology\Plan\Value;
 use Icinga\Web\Session;
@@ -22,6 +25,7 @@ final class ConnectionPropertiesForm extends Form
 {
     use CsrfCounterMeasure;
     use PropertyFields;
+    use Sections;
 
     /** @var Query<Service> */
     private readonly Query $services;
@@ -29,7 +33,7 @@ final class ConnectionPropertiesForm extends Form
     public function __construct(
         private readonly Connection $db,
         private readonly ConnectionModel $connection,
-        Objects $objects
+        private readonly Objects $objects
     ) {
         $this->services = $objects->services();
         $this->populate([
@@ -70,6 +74,12 @@ final class ConnectionPropertiesForm extends Form
         $this->addSection($this->translate('Values'));
         $this->addValuesElement('values', $this->translate('At the label'), $this->services, $host);
         $this->addTrendElements($this->services, $host);
+        $this->addSections($this->db, $this->objects, new Item(
+            Kind::Connection,
+            $this->connection->id,
+            $this->connection->label ?? '',
+            service: is_string($service) && $service !== '' ? $service : null
+        ));
         $this->addCsrfCounterMeasure(Session::getSession()->getId());
     }
 
@@ -82,6 +92,7 @@ final class ConnectionPropertiesForm extends Form
                 ...$this->trendColumns()
             ], ['id = ?' => $this->connection->id]);
             $this->saveValues($db, 'connection_id', $this->connection->id);
+            $this->saveSections($db);
         });
     }
 

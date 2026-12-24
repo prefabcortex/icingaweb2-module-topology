@@ -19,7 +19,10 @@ use ipl\Web\FormElement\SearchSuggestions;
  */
 final readonly class ValueSuggestion implements Suggestion
 {
-    public function __construct(private Objects $objects, private ?string $host)
+    /**
+     * @param bool $single Whether only single values are suggested, not all of a service
+     */
+    public function __construct(private Objects $objects, private ?string $host, private bool $single = false)
     {
     }
 
@@ -56,6 +59,7 @@ final readonly class ValueSuggestion implements Suggestion
                 $labels = match (true) {
                     $valueTerm !== null => $this->like($valueTerm, ...$labels), // Only values were asked for
                     $byValue && ! $named => $this->like($term, ...$labels), // Found by the name of a value
+                    $this->single => $labels,
                     default => ['', ...$labels] // The service itself first
                 };
 

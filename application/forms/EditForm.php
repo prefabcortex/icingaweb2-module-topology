@@ -354,8 +354,12 @@ final class EditForm extends Form
             $layouts[$view] ??= $positions;
         }
 
-        // A group takes the corner it was sized to along, see Elements.corner() in elements.js
-        $gone = array_flip([...$gone, ...array_map(fn(string $id): string => "$id:corner", $gone)]);
+        // A group takes the corner it was sized to along, see Elements.corner() in elements.js, an element its size
+        $gone = array_flip([
+            ...$gone,
+            ...array_map(fn(string $id): string => "$id:corner", $gone),
+            ...array_map(fn(string $id): string => "$id:size", $gone)
+        ]);
         $db->delete('layout', ['plan_id = ?' => $plan]);
         foreach ($layouts as $name => $places) {
             $db->insert('layout', [

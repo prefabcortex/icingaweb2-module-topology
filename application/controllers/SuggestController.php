@@ -8,6 +8,9 @@ use Generator;
 use Icinga\Module\Icingadb\Common\Database;
 use Icinga\Module\Topology\Access\Access;
 use Icinga\Module\Topology\Common\Objects;
+use Icinga\Module\Topology\Extension\Groups;
+use Icinga\Module\Topology\Suggestion\GroupSuggestion;
+use Icinga\Module\Topology\Suggestion\HostSuggestion;
 use Icinga\Module\Topology\Suggestion\IconSuggestion;
 use Icinga\Module\Topology\Suggestion\ServiceSuggestion;
 use Icinga\Module\Topology\Suggestion\Suggestion;
@@ -34,6 +37,11 @@ final class SuggestController extends CompatController
         $this->suggest(new IconSuggestion());
     }
 
+    public function hostAction(): void
+    {
+        $this->suggest(new HostSuggestion(new Objects($this->getDb())));
+    }
+
     public function serviceAction(): void
     {
         $this->suggest(new ServiceSuggestion(new Objects($this->getDb())));
@@ -44,7 +52,16 @@ final class SuggestController extends CompatController
         $host = $this->params->get('host');
         $this->suggest(new ValueSuggestion(
             new Objects($this->getDb()),
-            is_string($host) && $host !== '' ? $host : null
+            is_string($host) && $host !== '' ? $host : null,
+            (bool) $this->params->get('single')
+        ));
+    }
+
+    public function groupAction(): void
+    {
+        $this->suggest(new GroupSuggestion(
+            new Objects($this->getDb()),
+            $this->params->get('of') === Groups::SERVICES ? Groups::SERVICES : Groups::HOSTS
         ));
     }
 

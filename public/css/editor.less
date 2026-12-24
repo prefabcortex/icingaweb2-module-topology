@@ -224,3 +224,29 @@
     border-top-width: 1px;
   }
 }
+
+// The shapes to choose from as pictures, below the shape field, see picker.js
+.topology-shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25em;
+  margin-top: .5em;
+
+  button {
+    margin: 0;
+    padding: .2em;
+    border: 1px solid transparent;
+    border-radius: .25em;
+    background: none;
+    line-height: 0;
+    cursor: pointer;
+
+    &:hover {
+      background-color: @gray-lighter;
+    }
+
+    &.active {
+      border-color: @icinga-blue;
+    }
+  }
+}

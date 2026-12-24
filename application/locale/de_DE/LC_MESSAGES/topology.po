@@ -29,6 +29,7 @@ msgid "Group"
 msgstr "Gruppe"
 
 #: application/controllers/IndexController.php
+#: library/Topology/Extension/Sections.php
 #, php-format
 msgid "The extension %s failed, see the log of Icinga Web"
 msgstr "Die Erweiterung %s ist fehlgeschlagen, siehe Log von Icinga Web"
@@ -88,11 +89,13 @@ msgstr "Service"
 
 #: application/forms/ConnectionPropertiesForm.php
 #: library/Topology/Common/PropertyFields.php
+#: library/Topology/Extension/FormSection.php
 msgid "There is no such service"
 msgstr "Diesen Service gibt es nicht"
 
 #: application/forms/ConnectionPropertiesForm.php
 #: library/Topology/Common/PropertyFields.php
+#: library/Topology/Extension/FormSection.php
 msgid "Type to search, host!service"
 msgstr "Zum Suchen tippen, host!service"
 
@@ -321,7 +324,7 @@ msgstr "Der Name eines Font-Awesome-Icons, zum Suchen tippen, z.B. server"
 msgid "There is no such icon"
 msgstr "Dieses Icon gibt es nicht"
 
-#: library/Topology/Common/Form.php
+#: library/Topology/Common/Form.php library/Topology/Extension/FormSection.php
 msgid "Type to search"
 msgstr "Zum Suchen tippen"
 
@@ -335,6 +338,7 @@ msgid "How far back the trend goes"
 msgstr "Wie weit der Trend zurückreicht"
 
 #: library/Topology/Common/PropertyFields.php
+#: library/Topology/Extension/FormSection.php
 msgid "Maximum"
 msgstr "Maximum"
 
@@ -347,6 +351,7 @@ msgid "The maximum must be greater than zero"
 msgstr "Das Maximum muss größer als null sein"
 
 #: library/Topology/Common/PropertyFields.php
+#: library/Topology/Extension/FormSection.php
 msgid "The service has no such value"
 msgstr "Diesen Wert hat der Service nicht"
 
@@ -362,6 +367,38 @@ msgstr "Trend"
 #: library/Topology/Common/PropertyFields.php
 msgid "Write it as host!service or host!service!value"
 msgstr "Als host!service oder host!service!wert angeben"
+
+#: library/Topology/Extension/FormSection.php
+msgid "As the check says"
+msgstr "Wie der Check meldet"
+
+#: library/Topology/Extension/FormSection.php
+msgid "Critical from"
+msgstr "Kritisch ab"
+
+#: library/Topology/Extension/FormSection.php
+msgid "Minimum"
+msgstr "Minimum"
+
+#: library/Topology/Extension/FormSection.php
+msgid "There is no such group"
+msgstr "Diese Gruppe gibt es nicht"
+
+#: library/Topology/Extension/FormSection.php
+msgid "There is no such host"
+msgstr "Diesen Host gibt es nicht"
+
+#: library/Topology/Extension/FormSection.php
+msgid "Type to search, host!service!value"
+msgstr "Zum Suchen tippen, host!service!wert"
+
+#: library/Topology/Extension/FormSection.php
+msgid "Warning from"
+msgstr "Warnung ab"
+
+#: library/Topology/Extension/FormSection.php
+msgid "Write it as host!service!value"
+msgstr "Als host!service!wert angeben"
 
 #: library/Topology/Widget/Editor.php
 msgid "Add"

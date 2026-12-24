@@ -24,8 +24,8 @@
  */
 
 define([
-    "./constants", "./parts", "./layout", "./drag", "./resize", "./hosts", "./marking", "./properties"
-], function (constants, Parts, Layout, Drag, Resize, Hosts, Marking, Properties) {
+    "./constants", "./parts", "./layout", "./drag", "./resize", "./hosts", "./marking", "./properties", "./picker"
+], function (constants, Parts, Layout, Drag, Resize, Hosts, Marking, Properties, Picker) {
 
     "use strict";
 
@@ -96,6 +96,7 @@ define([
             this.on('input', '.topology-hosts input', Hosts.search, this);
             this.on('change', '.topology-hosts select', Hosts.search, this);
             this.on('input focusin', Properties.ICON, this.onIcon, this);
+            this.on('change', '.topology-properties textarea.autosubmit', this.onText, this);
         }
 
         /**
@@ -107,6 +108,23 @@ define([
         {
             target.querySelectorAll(Properties.ICON).forEach(Properties.preview);
             target.querySelectorAll('.topology-hosts').forEach(list => Hosts.restore(list, this.hosts));
+            this.pictures(target);
+        }
+
+        /**
+         * Shows the shapes of the shape field as pictures
+         *
+         * @param {HTMLElement} target The properties, or what they are in
+         */
+        pictures(target)
+        {
+            /** @type {NodeListOf<HTMLSelectElement>} */
+            const fields = target.querySelectorAll(Picker.FIELD);
+            fields.forEach(select => {
+                // The properties are a container of Icinga themselves, the plan is beside them
+                const beside = select.closest('.topology-properties')?.parentElement ?? select;
+                Picker.add(select, this.topology.drawn(beside)?.scratch('drawing') ?? null);
+            });
         }
 
         /**
@@ -156,6 +174,7 @@ define([
         onPropertiesRendered(event)
         {
             Properties.focus(event.data.self, event.currentTarget);
+            event.data.self.pictures(event.currentTarget.parentElement ?? event.currentTarget);
         }
 
         /**
@@ -166,6 +185,14 @@ define([
         onIcon(event)
         {
             setTimeout(() => Properties.preview(event.currentTarget));
+        }
+
+        /**
+         * @param {JQuery.TriggeredEvent} event
+         */
+        onText(event)
+        {
+            Properties.submit(event.currentTarget);
         }
 
         /**

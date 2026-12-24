@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Controllers;
 
+use Icinga\Module\Icingadb\Common\Backend;
 use Icinga\Module\Topology\Access\Access;
 use Icinga\Module\Topology\Access\ChecksAccess;
 use Icinga\Module\Topology\Common\Database;
 use Icinga\Module\Topology\Common\HandlesForms;
+use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Forms\PlanDeleteForm;
 use Icinga\Module\Topology\Forms\PlanForm;
 use Icinga\Module\Topology\Forms\SnapshotForm;
@@ -44,7 +46,17 @@ final class PlanController extends CompatController
         $plan = $this->editablePlan();
 
         $this->heading($this->translate('Plan'));
-        $this->show(PlanForm::rename(Database::get(), $plan));
+        $this->show(PlanForm::rename(Database::get(), $plan, new Objects(Backend::getDb()))->on(
+            FormContract::ON_SENT,
+            function (PlanForm $form) use ($plan): void {
+                // The name is not part of a snapshot, so renaming cannot be undone
+                if ($form->getValue('name') !== $plan->name) {
+                    return;
+                }
+
+                $this->snapshotBefore($plan->id);
+            }
+        ));
         $this->addContent(new PlanActions($plan->id));
     }
 

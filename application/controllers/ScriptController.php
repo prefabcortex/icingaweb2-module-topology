@@ -48,7 +48,9 @@ final class ScriptController extends CompatController
     ];
 
     /** The scripts of the edit mode */
-    private const EDIT = ['drag.js', 'resize.js', 'properties.js', 'hosts.js', 'marking.js', 'editor.js'];
+    private const EDIT = [
+        'drag.js', 'resize.js', 'properties.js', 'picker.js', 'hosts.js', 'marking.js', 'editor.js'
+    ];
 
     public function init(): void
     {

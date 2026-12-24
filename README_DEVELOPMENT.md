@@ -114,6 +114,7 @@ For the edit mode:
 * `resize.js`: sizing an element of a type by its corner
 * `marking.js`: marking and the buttons for what is marked
 * `properties.js`: the properties beside the plan
+* `picker.js`: the field that chooses the shape, with a picture of each
 * `hosts.js`: the list of hosts, its search and host groups, and dropping one onto the plan
 
 ## CSS
