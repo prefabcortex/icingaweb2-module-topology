@@ -87,6 +87,10 @@ For a plan:
 * `constants.js`: what several files share
 * `shapes.js`: the shapes of an element besides a box, like cloud or database
 * `elements.js`: the elements from the server prepared for Cytoscape: labels of connections, collapsed groups
+* `extension.js`: the interface for the scripts of extensions, and what they registered
+* `tools.js`: what they draw with
+* `typed.js`: the elements of their types
+* `looks.js`: the looks they set
 * `layout.js`: ELK, the places of new nodes, fitting the plan into the view
 * `theme.js`: the colors, fonts and icons of the page
 * `text.js`: measures text
@@ -107,6 +111,7 @@ For the edit mode:
 
 * `editor.js`: the events of the edit mode, the keys, undo and redo, and dragging on a plan
 * `drag.js`: dragging an element or group: snapping, the group it goes into, and sizing a group by its corner
+* `resize.js`: sizing an element of a type by its corner
 * `marking.js`: marking and the buttons for what is marked
 * `properties.js`: the properties beside the plan
 * `hosts.js`: the list of hosts, its search and host groups, and dropping one onto the plan
@@ -151,6 +156,8 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 * `tip.spec.js`: the tooltip, when it shows and goes, and its place
 * `hosts.spec.js`: the list of hosts, its search and its host groups
 * `lines.spec.js`: the lines, also those beside elements
+* `looks.spec.js`: the looks an extension sets
+* `extension.spec.js`: what the script of an extension can do, with `extension/sample.js` as the extension
 
 A test builds one to three elements or groups with the helpers of `plan.js`, draws them and compares boxes:
 

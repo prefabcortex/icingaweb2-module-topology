@@ -8,7 +8,7 @@
  *     stat?: {state: string, handled?: true, name?: string, row?: Row}}} AboveData
  */
 
-define(["./text", "./rows"], function (Text, Rows) {
+define(["./text", "./rows", "./looks"], function (Text, Rows, Looks) {
 
     "use strict";
 
@@ -23,6 +23,9 @@ define(["./text", "./rows"], function (Text, Rows) {
         'critical', 'critical-handled', 'warning', 'warning-handled', 'unknown', 'unknown-handled', 'ok', 'pending'
     ];
     const BADGE = { height: 18, gap: 4 };
+
+    // The height of a badge of an extension
+    const TAG = 16;
 
     // The states that color the line above an element
     const PROBLEMS = ['warning', 'critical', 'unknown'];
@@ -151,5 +154,34 @@ define(["./text", "./rows"], function (Text, Rows) {
         return { w: Math.max(0, w - BADGE.gap), h: prims.length ? BADGE.height : 0, prims };
     }
 
-    return { TITLE, round, title, content, above, badges };
+    /**
+     * The badges an extension adds, each a short text in its color, see Item::badge()
+     *
+     * @param {Ruler} ruler
+     * @param {{text: string, color: string}[]} added
+     * @return {Block}
+     */
+    function tags(ruler, added)
+    {
+        const style = { size: 10, bold: true };
+        let w = 0;
+        const prims = added.flatMap(({ text, color }) => {
+            const width = Math.round(ruler.width(text, style)) + 10;
+            const x = w;
+            w += width + BADGE.gap;
+
+            return [
+                { path: round(width, TAG, 4), x, y: 0, fill: Looks.COLORS[color] ?? 'line' },
+                {
+                    ...style, text, fill: 'badge', x: x + width / 2,
+                    y: (TAG - style.size * LINE) / 2 + ruler.baseline(style.size),
+                    align: /** @type {const} */ ('center')
+                }
+            ];
+        });
+
+        return { w: Math.max(0, w - BADGE.gap), h: prims.length ? TAG : 0, prims };
+    }
+
+    return { TITLE, round, title, content, above, badges, tags };
 });

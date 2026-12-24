@@ -32,7 +32,8 @@ test('the tooltip of an element has its host, state, output and problems', async
 test('text in a tooltip is never HTML', async ({ page }) => {
   const hostile = '<img src=x onerror=alert(1)>';
   await draw(page, [web({
-    label: hostile, tip: { name: hostile, state: 'down', output: hostile, services: [{ name: hostile, state: 'critical' }] }
+    label: hostile, tip: { name: hostile, state: 'down', output: hostile, services: [{ name: hostile, state: 'critical' }] },
+    added: { tips: [{ name: hostile, value: hostile }] }
   })]);
   await rest(page, 'element:1');
 
@@ -68,6 +69,15 @@ test('the tooltip of a collapsed group has the problems in it, the worst first',
     'web03: s0 (is critical)', 'web03: s1 (is critical)', 'web03: s2 (is critical)', 'web01: s0 (warning)', 'web01: s1 (warning)',
     '+4 others'
   ]);
+});
+
+test('an element of an extension has a tooltip with the rows of the extension', async ({ page }) => {
+  await draw(page, [element(1, {
+    label: '', type: 'sample-card', content: {}, added: { tips: [{ name: 'Uptime', value: '12 d' }] }
+  })]);
+  await rest(page, 'element:1');
+
+  await expect(tip(page)).toHaveText('Uptime12 d');
 });
 
 test('what has nothing more to say has no tooltip', async ({ page }) => {

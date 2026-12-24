@@ -28,6 +28,11 @@ msgctxt "noun"
 msgid "Group"
 msgstr "Gruppe"
 
+#: application/controllers/IndexController.php
+#, php-format
+msgid "The extension %s failed, see the log of Icinga Web"
+msgstr "Die Erweiterung %s ist fehlgeschlagen, siehe Log von Icinga Web"
+
 #: application/controllers/IndexController.php configuration.php
 #: library/Topology/ProvidedHook/DbMigration.php
 msgid "Topology"
@@ -479,6 +484,12 @@ msgid "Add empty element here"
 msgstr "Leeres Element hier hinzufügen"
 
 #: library/Topology/Widget/HostList.php
+#, php-format
+msgctxt "a type of element"
+msgid "Add here: %s"
+msgstr "Hier hinzufügen: %s"
+
+#: library/Topology/Widget/HostList.php
 msgid "All host groups"
 msgstr "Alle Hostgruppen"
 
@@ -492,6 +503,10 @@ msgstr ""
 #: library/Topology/Widget/HostList.php
 msgid "Drag onto the plan to add an element without host"
 msgstr "Auf den Plan ziehen, um ein Element ohne Host hinzuzufügen"
+
+#: library/Topology/Widget/HostList.php
+msgid "Drag onto the plan to add it"
+msgstr "Zum Hinzufügen auf den Plan ziehen"
 
 #: library/Topology/Widget/HostList.php
 msgid "Empty element"

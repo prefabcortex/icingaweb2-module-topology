@@ -8,9 +8,13 @@ const row = ([name, value, suffix = '']) => ({ name, value, suffix });
 // problem: the line of the worst service above it, see Stat.php
 // tip: what its tooltip says about its host, see Tip.php
 // severity: Icinga's, above 16 is a problem, a handled one is lower than an unhandled one of the same state
+// look: what an extension wants of it, see Look.php
+// added: what else an extension adds to it, see Item.php: { rows, badges, tips, actions }
+// type: of an extension, like 'sample-card', with its content, see ElementNode.php. sized: the user can size it,
+// bare: it has no frame, steady: it does not fade
 function element(id, {
   label, icon = 'server', rows = [], above = [], problem, shape, parent, state, severity, handled, services, url,
-  address, tip
+  address, tip, look, added = {}, type, content, sized, bare, steady
 } = {}) {
   const data = {
     id: `element:${id}`,
@@ -26,23 +30,30 @@ function element(id, {
     handled,
     services,
     url,
-    tip
+    tip,
+    look,
+    ...added,
+    type,
+    content,
+    sized,
+    bare,
+    steady
   };
 
-  return { data, ...(shape && { classes: shape }) };
+  return { data, ...((shape || type) && { classes: type ? 'typed' : shape }) };
 }
 
 // A group, see GroupNode.php
-function group(id, { label, parent, icon } = {}) {
+function group(id, { label, parent, icon, look, added = {} } = {}) {
   return {
-    data: { id: `group:${id}`, parent: parent && `group:${parent}`, label: { title: label, icon } },
+    data: { id: `group:${id}`, parent: parent && `group:${parent}`, label: { title: label, icon }, look, ...added },
     classes: 'group'
   };
 }
 
 // A line between two ids, like 'element:1', see ConnectionEdge.php
-function connection(id, source, target, { label, state, tip } = {}) {
-  return { data: { id: `connection:${id}`, source, target, label: label && { title: label }, state, tip } };
+function connection(id, source, target, { label, state, tip, look, added = {} } = {}) {
+  return { data: { id: `connection:${id}`, source, target, label: label && { title: label }, state, tip, look, ...added } };
 }
 
 // Opens the plan and waits until it is laid out and drawn
@@ -52,19 +63,22 @@ function connection(id, source, target, { label, state, tip } = {}) {
 // steps: the newest ones on the server, like { undo: 2, redo: 1 }
 // since: the newest step when the edit session started, without it the session starts now
 // name: of the plan, the file of its picture has it
+// actions: what the extensions add to the menu of the plan, see Action.php
+// scripts: those of the extensions, the page has test/js/extension/sample.js
 async function draw(page, elements, {
   direction = 'right', lines = 'curved', positions, collapse = [], focus = false, edit = false, steps = {}, since,
-  name = 'Plan'
+  name = 'Plan', actions = [], scripts = ['sample/sample']
 } = {}) {
   await page.goto('file://' + path.join(__dirname, 'plan.html'));
   await page.evaluate(({
-    elements, direction, lines, layouts, positioned, collapse, focus, edit, steps, since, name
+    elements, direction, lines, layouts, positioned, collapse, focus, edit, steps, since, name, actions, scripts
   }) => {
     const container = document.createElement('div');
     container.className = 'topology-plan';
     Object.assign(container.dataset, {
       plan: '1', name, lines, direction, highlight: 'hover', collapse, collapseDefault: '', focus,
-      layouts: JSON.stringify(layouts), undrawn: 'Not drawn',
+      layouts: JSON.stringify(layouts), undrawn: 'Not drawn', actions: JSON.stringify(actions),
+      scripts: JSON.stringify(scripts),
       words: JSON.stringify({ down: 'is down', critical: 'is critical', handled: 'is handled', more: '+%d others' })
     });
     container.dataset.elements = JSON.stringify(elements);
@@ -85,8 +99,10 @@ async function draw(page, elements, {
         <form class="topology-add" action="/add"></form>
         <form class="topology-view" action="/view"></form>
         <form class="topology-step" action="/undo"></form>
-        <div class="topology-host topology-tool" data-host="" data-here="Add empty element here">
+        <div class="topology-host topology-tool" data-host="" data-type="" data-here="Add empty element here">
           <i class="icon fa fa-plus"></i>Empty element</div>
+        <div class="topology-host topology-tool" data-host="" data-type="sample-card" data-here="Add here: Card">
+          <i class="icon fa fa-note-sticky"></i>Card</div>
         <div class="topology-tools">
           ${button('connect', 'Connect', 'data-disconnect="Disconnect"')}
           ${button('group', 'Group')}${button('ungroup', 'Ungroup')}${button('delete', 'Delete')}
@@ -130,7 +146,9 @@ async function draw(page, elements, {
     edit,
     steps,
     since,
-    name
+    name,
+    actions,
+    scripts
   });
 }
 

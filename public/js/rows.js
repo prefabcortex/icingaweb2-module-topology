@@ -1,13 +1,15 @@
 /**
  * What is drawn: a text, or a path as SVG writes it. The colors are names of the theme. x and y are where the text
  * starts on its baseline, or where 0, 0 of the path is.
- * frame: it is blue and wider if its element is marked. edit: only drawn in the edit mode.
+ * frame: it is blue and wider if its element is marked. edit: only drawn in the edit mode. marked: only drawn if
+ * its element is marked. when: only drawn if it says so. A prim with draw paints itself, 0, 0 is its x and y.
  *
  * @typedef {{text: string, x: number, y: number, size: number, fill: string, bold?: boolean, icon?: boolean,
- *     align?: CanvasTextAlign}} TextPrim
+ *     align?: CanvasTextAlign, when?: () => boolean}} TextPrim
  * @typedef {{path: string, x: number, y: number, fill?: string, stroke?: string, line?: number, opacity?: number,
- *     dash?: number[], frame?: boolean, edit?: boolean}} PathPrim
- * @typedef {TextPrim|PathPrim} Prim
+ *     dash?: number[], frame?: boolean, edit?: boolean, marked?: boolean}} PathPrim
+ * @typedef {{draw: (ctx: CanvasRenderingContext2D) => void, x: number, y: number}} DrawPrim
+ * @typedef {TextPrim|PathPrim|DrawPrim} Prim
  */
 
 /**

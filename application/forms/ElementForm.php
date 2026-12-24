@@ -7,6 +7,7 @@ namespace Icinga\Module\Topology\Forms;
 use Icinga\Module\Icingadb\Model\Host;
 use Icinga\Module\Topology\Common\Form;
 use Icinga\Module\Topology\Common\Objects;
+use Icinga\Module\Topology\Hook\V1\ElementType;
 use Icinga\Module\Topology\Model\ElementGroup;
 use Icinga\Module\Topology\Model\Layout;
 use Icinga\Module\Topology\Plan\Snapshot;
@@ -37,11 +38,13 @@ final class ElementForm extends Form
     /**
      * @param int $plan The plan the user may edit, never taken from what was sent
      * @param Objects $objects The hosts the user may see
+     * @param array<string, ElementType> $types Those of the extensions, by their names
      */
     public function __construct(
         private readonly Connection $db,
         private readonly int $plan,
-        private readonly Objects $objects
+        private readonly Objects $objects,
+        private readonly array $types = []
     ) {
     }
 
@@ -58,6 +61,11 @@ final class ElementForm extends Form
         $this->addElement('hidden', 'hostgroup', [
             'validators' => [new CallbackValidator(fn(mixed $value): bool => ! is_string($value) || $value === ''
                 || in_array(count($this->members($value)), range(1, Objects::MAX_GROUP), true))]
+        ]);
+        // Empty for an element of the module
+        $this->addElement('hidden', 'type', [
+            'validators' => [new CallbackValidator(fn(mixed $value): bool => ! is_string($value)
+                || $value === '' || isset($this->types[$value]))]
         ]);
         $this->addElement('hidden', 'group', [
             'validators' => [new CallbackValidator(fn(mixed $value): bool => ! is_string($value)
@@ -80,25 +88,26 @@ final class ElementForm extends Form
         $plan = $this->plan;
         $name = $this->value('host');
         $host = $name === '' ? null : $this->host($name);
+        $type = $this->nullable('type');
         $hostgroup = $this->value('hostgroup');
         $group = $this->value('group') === '' ? null : (int) $this->value('group');
         $position = ['x' => (float) $this->value('x'), 'y' => (float) $this->value('y')];
 
         Snapshot::before($this->db, $plan, $this->session());
-        $add = function (Connection $db) use ($plan, $host, $hostgroup, $group, $position): void {
+        $add = function (Connection $db) use ($plan, $host, $type, $hostgroup, $group, $position): void {
             if ($hostgroup !== '') {
                 $this->place($db, $plan, $this->addHostGroup($db, $plan, $hostgroup, $group, $position));
 
                 return;
             }
 
-            $db->insert('element', [
-                'plan_id'  => $plan,
-                'group_id' => $group,
-                'label'    => $host instanceof Host ? $host->display_name : $this->translate('New element'),
-                'icon'     => $host instanceof Host ? 'server' : 'circle',
-                'host'     => $host?->name
-            ]);
+            // An element of an extension starts empty, its extension says what it shows
+            $row = $type !== null ? ['type' => $type, 'label' => ''] : [
+                'label' => $host instanceof Host ? $host->display_name : $this->translate('New element'),
+                'icon'  => $host instanceof Host ? 'server' : 'circle',
+                'host'  => $host?->name
+            ];
+            $db->insert('element', ['plan_id' => $plan, 'group_id' => $group, ...$row]);
             $this->place($db, $plan, ['element:' . (int) $db->lastInsertId('element_id_seq') => $position]);
         };
         $this->db->transaction($add);

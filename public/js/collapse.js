@@ -9,7 +9,7 @@ define(["./constants"], function (constants) {
 
     "use strict";
 
-    const { GROUP } = constants;
+    const { GROUP, SIZE } = constants;
     const $ = jQuery;
 
     // How long a group takes to collapse or expand, in ms
@@ -33,7 +33,8 @@ define(["./constants"], function (constants) {
     }
 
     /**
-     * Where the nodes are and where the view is or moves to, see Layout.move()
+     * Where the nodes are and where the view is or moves to, see Layout.move(), and how big the elements are that the
+     * user sized, see Typed.prepare()
      *
      * @param {cytoscape.Core} cy
      * @return {{positions: Positions, viewport: Viewport}}
@@ -41,7 +42,10 @@ define(["./constants"], function (constants) {
     function places(cy)
     {
         return {
-            positions: Object.fromEntries(cy.nodes(':childless').map(node => [node.id(), { ...node.position() }])),
+            positions: Object.fromEntries([
+                ...cy.nodes(':childless').map(node => [node.id(), { ...node.position() }]),
+                ...cy.nodes('[size]').map(node => [node.id() + SIZE, { x: node.data('size').w, y: node.data('size').h }])
+            ]),
             viewport: cy.scratch('viewport') ?? { zoom: cy.zoom(), pan: { ...cy.pan() } }
         };
     }

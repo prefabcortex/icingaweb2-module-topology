@@ -1,4 +1,4 @@
-define(["./constants", "./shapes", "./art"], function (constants, SHAPES, Art) {
+define(["./constants", "./shapes", "./art", "./looks"], function (constants, SHAPES, Art, Looks) {
 
     "use strict";
 
@@ -79,6 +79,13 @@ define(["./constants", "./shapes", "./art"], function (constants, SHAPES, Art) {
             { selector: '.virtual', style: {
                 'border-style': 'dashed'
             } },
+            // An element of a type of an extension that draws all of itself, see ElementType.php
+            { selector: '.typed[?bare]', style: {
+                'shape': 'rectangle',
+                'background-opacity': 0,
+                'border-opacity': 0
+            } },
+            ...Looks.styles(),
             { selector: 'edge.layout', style: {
                 'display': 'none'
             } },
@@ -135,6 +142,7 @@ define(["./constants", "./shapes", "./art"], function (constants, SHAPES, Art) {
             { selector: '.faded', style: {
                 'opacity': 0.15
             } },
+            ...Looks.faded(),
             { selector: 'node, edge', style: {
                 'transition-property': 'opacity',
                 'transition-duration': 150

@@ -10,8 +10,9 @@
  */
 
 define([
-    "./elements", "./layout", "./style", "./theme", "./text", "./art", "./renderer", "./image", "./collapse", "./pointer"
-], function (Elements, Layout, Style, Theme, Text, Art, Renderer, Image, Collapse, Pointer) {
+    "./elements", "./layout", "./style", "./theme", "./text", "./art", "./looks", "./renderer", "./image", "./collapse",
+    "./pointer", "./extension", "./typed"
+], function (Elements, Layout, Style, Theme, Text, Art, Looks, Renderer, Image, Collapse, Pointer, Extension, Typed) {
 
     "use strict";
 
@@ -185,8 +186,15 @@ define([
                 JSON.parse(layouts[other] ?? 'null')
             ]));
 
-            const all = Elements.sum(Elements.split(JSON.parse(/** @type {string} */ (container.dataset.elements))));
+            // The scripts of the extensions first: they add types and shapes, and may change what is drawn
+            Extension.load(JSON.parse(container.dataset.scripts ?? '[]'));
+            /** @type {Item[]} */
+            const items = JSON.parse(/** @type {string} */ (container.dataset.elements));
+            Extension.run('data', items, { id: plan, name: container.dataset.name, edit: Boolean(edit) });
+            Typed.prepare(items, known);
+            const all = Elements.sum(Elements.split(Elements.rows(items)));
             const elements = Elements.corners(Elements.collapse(all, collapsed), known);
+            Looks.apply(elements, theme);
             /** @type {Drawing} */
             const drawing = { theme, ruler: Text.ruler(theme), arts: new Map(), edit: Boolean(edit) };
             /** @type {Item[]} */
@@ -260,7 +268,9 @@ define([
             cy.on('tapstart', () => { refresh.suspendAutorefresh = ''; });
             cy.on('tapend', () => { delete refresh.suspendAutorefresh; });
 
+            Looks.animate(cy);
             Pointer.pointer(this, container, cy, { edit, focus, highlight }, editing);
+            Extension.run('drawn', cy, container);
 
             return cy;
         }

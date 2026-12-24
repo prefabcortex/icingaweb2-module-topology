@@ -1,6 +1,6 @@
 define([
-    "./layout", "./parts", "./collapse", "./menu", "./tip"
-], function (Layout, Parts, Collapse, Menu, Tip) {
+    "./layout", "./parts", "./collapse", "./menu", "./tip", "./extension"
+], function (Layout, Parts, Collapse, Menu, Tip, Extension) {
 
     "use strict";
 
@@ -103,7 +103,8 @@ define([
      * the right button opens the menu. With highlight, the mouse shows what an element is connected to, and where it
      * rests a tooltip appears, see Tip.watch().
      *
-     * The menu has the buttons of the page. In the edit mode it also adds an element where the mouse is.
+     * The menu has the buttons of the page, the actions the extensions add to what the mouse is on, and on an empty
+     * spot those of the plan. In the edit mode it also adds an element where the mouse is.
      *
      * @param {TopologyApp} topology
      * @param {HTMLElement} container
@@ -118,11 +119,13 @@ define([
         /** @type {(position: cytoscape.Position) => ?cytoscape.NodeSingular} */
         const header = position => Parts.at(cy, position, ['header']);
 
-        // Faded is all but what is kept, without anything kept nothing. What is marked stays.
+        // Faded is all but what is kept, without anything kept nothing. What is marked stays, and what an extension
+        // keeps out of it, like a note.
         /** @param {?cytoscape.Collection} keep */
         const fade = keep => {
             cy.batch(() => cy.elements().forEach(ele => {
-                ele.toggleClass('faded', keep !== null && ! ele.isParent() && ! keep.has(ele) && ! ele.selected());
+                ele.toggleClass('faded', keep !== null && ! ele.isParent() && ! keep.has(ele) && ! ele.selected()
+                    && ! ele.data('steady'));
             }));
         };
         const problems = focus ? cy.elements().filter(isProblem) : null;
@@ -143,6 +146,12 @@ define([
         // Cytoscape marks elements and lines, a group is marked by its header.
         cy.on('onetap', event => {
             const target = at(event);
+            // An extension that returns true has done all there is to do
+            if (target !== cy && Extension.run('click', { id: target.id(), data: target.data(), edit: Boolean(edit) })
+                .includes(true)) {
+                return;
+            }
+
             const group = toggled(target, event.position);
             const above = edit ? Parts.at(cy, event.position, ['above']) : null;
             const marked = edit && (header(event.position) ?? above);
@@ -174,6 +183,19 @@ define([
         /** @type {(selector: string) => HTMLElement[]} */
         const buttons = selector => Array.from(page.querySelectorAll(selector));
         container.addEventListener('contextmenu', event => event.preventDefault());
+        // A page of Icinga Web opens beside the plan, any other in a new tab, see Action.php
+        /** @type {(actions?: ActionData[]) => MenuEntry[]} */
+        const actions = (all = []) => all.map(({ label, url, icon }) => ({
+            label,
+            icon,
+            run: () => {
+                if (/^https?:\/\//i.test(url)) {
+                    window.open(url, '_blank', 'noopener');
+                } else {
+                    topology.icinga.loader.loadUrl(url, topology.icinga.loader.getLinkTargetFor($(container)));
+                }
+            }
+        }));
         cy.on('cxttap', event => {
             const target = at(event);
             const node = edit
@@ -192,11 +214,13 @@ define([
             const tools = edit && empty ? buttons('.topology-tool').map(tool => ({
                 label: tool.dataset.here ?? '',
                 icon: [...tool.querySelector('i')?.classList ?? []].find(name => name.startsWith('fa-'))?.slice(3),
-                run: () => editing?.add({}, position)
+                run: () => editing?.add({ type: tool.dataset.type }, position)
             })) : [];
             Menu.open(container, event.renderedPosition, [
                 ...(node ? buttons('.topology-action') : []),
+                ...actions(target === cy ? [] : target.data('actions')),
                 ...tools,
+                ...actions(empty ? JSON.parse(container.dataset.actions ?? '[]') : []),
                 ...buttons(node ? '.topology-download' : '.topology-download, .topology-fit')
             ]);
         });

@@ -11,6 +11,7 @@ use Icinga\Module\Topology\Forms\ElementForm;
 use Icinga\Module\Topology\Forms\LayoutForm;
 use Icinga\Module\Topology\Forms\UndoForm;
 use Icinga\Module\Topology\Forms\ViewForm;
+use Icinga\Module\Topology\Hook\V1\ElementType;
 use Icinga\Module\Topology\Plan\Plan;
 use Icinga\Module\Topology\Plan\Snapshot;
 use Icinga\Module\Topology\Plan\View;
@@ -31,13 +32,15 @@ final class Editor extends HtmlDocument
 
     /**
      * @param int $id The id of the plan
+     * @param array<string, ElementType> $types Those of the extensions, by their names
      */
     public function __construct(
         private readonly Connection $db,
         private readonly Objects $objects,
         private readonly int $id,
         private readonly Plan $plan,
-        private readonly View $view
+        private readonly View $view,
+        private readonly array $types = []
     ) {
         $this->translationDomain = 'topology';
     }
@@ -60,7 +63,7 @@ final class Editor extends HtmlDocument
                 ->setAction(Url::fromPath('topology/plan/undo', $plan)->getAbsoluteUrl()),
             (new EditForm($this->db, $this->id))
                 ->setAction(Url::fromPath('topology/element/change', $plan)->getAbsoluteUrl()),
-            (new ElementForm($this->db, $this->id, $this->objects))
+            (new ElementForm($this->db, $this->id, $this->objects, $this->types))
                 ->setAction(Url::fromPath('topology/element/add', $plan)->getAbsoluteUrl()),
             Html::tag('div', ['class' => 'topology-tools'], [
                 Html::tag('h3', $this->translate('Marked')),
@@ -107,6 +110,7 @@ final class Editor extends HtmlDocument
                         array_column($this->plan->elements, 'host'),
                         fn(?string $name): bool => $name !== null
                     )),
+                    $this->types,
                     $this->objects->hostGroups(array_map(fn(Host $host): string => $host->name, $listed))
                 )
             ]),

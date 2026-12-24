@@ -1,7 +1,7 @@
 /**
- * What is added to a plan: the element of a host, or a group with the hosts of a host group
+ * What is added to a plan: the element of a host or of a type of an extension, or a group with the hosts of a host group
  *
- * @typedef {{host?: string, hostgroup?: string}} Added
+ * @typedef {{host?: string, type?: string, hostgroup?: string}} Added
  */
 
 define(["./constants"], function (constants) {
@@ -11,8 +11,8 @@ define(["./constants"], function (constants) {
     const { GROUP, HOST } = constants;
 
     /**
-     * A host or tool of the list is dragged: an empty name is an element without host. A host group becomes a group
-     * with its hosts.
+     * A host or tool of the list is dragged: an empty name is an element without host, a tool may have the type of
+     * an extension. A host group becomes a group with its hosts.
      *
      * @param {JQuery.TriggeredEvent} event
      */
@@ -22,8 +22,8 @@ define(["./constants"], function (constants) {
             /** @type {DragEvent} */ (event.originalEvent).dataTransfer
         );
         transfer.effectAllowed = 'copy';
-        const { host, hostgroup = '' } = event.currentTarget.dataset;
-        transfer.setData(HOST, JSON.stringify({ host, hostgroup }));
+        const { host, type = '', hostgroup = '' } = event.currentTarget.dataset;
+        transfer.setData(HOST, JSON.stringify({ host, type, hostgroup }));
     }
 
     /**
@@ -98,7 +98,7 @@ define(["./constants"], function (constants) {
             container.parentElement?.querySelector('.topology-add')
         );
 
-        return ({ host = '', hostgroup = '' }, { x, y }) => {
+        return ({ host = '', type = '', hostgroup = '' }, { x, y }) => {
             /** @type {cytoscape.NodeCollection} */
             const groups = cy.nodes('.group').filter(node => Math.abs(x - node.position('x')) <= node.outerWidth() / 2
                 && Math.abs(y - node.position('y')) <= node.outerHeight() / 2);
@@ -106,6 +106,7 @@ define(["./constants"], function (constants) {
 
             topology.submit(container, form, {
                 host,
+                type,
                 hostgroup,
                 group: group ? group.id().slice(GROUP.length) : '',
                 view,

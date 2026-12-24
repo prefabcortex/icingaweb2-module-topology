@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Controllers;
 
+use Icinga\Module\Topology\Extension\Extensions;
 use Icinga\Web\FileCache;
 use Icinga\Web\JavaScript;
 use ipl\Web\Compat\CompatController;
@@ -12,7 +13,7 @@ use Zend_Layout_Controller_Action_Helper_Layout;
 
 /**
  * Sends the scripts of the module. module.js loads them when a plan is shown, so not every page of Icinga Web
- * gets them.
+ * gets them. The scripts of the extensions come with those of the plan, see ExtensionHook::scripts().
  */
 final class ScriptController extends CompatController
 {
@@ -28,7 +29,11 @@ final class ScriptController extends CompatController
         'theme.js',
         'text.js',
         'rows.js',
+        'looks.js',
         'label.js',
+        'tools.js',
+        'extension.js',
+        'typed.js',
         'art.js',
         'paint.js',
         'renderer.js',
@@ -43,7 +48,7 @@ final class ScriptController extends CompatController
     ];
 
     /** The scripts of the edit mode */
-    private const EDIT = ['drag.js', 'properties.js', 'hosts.js', 'marking.js', 'editor.js'];
+    private const EDIT = ['drag.js', 'resize.js', 'properties.js', 'hosts.js', 'marking.js', 'editor.js'];
 
     public function init(): void
     {
@@ -58,7 +63,12 @@ final class ScriptController extends CompatController
 
     public function planAction(): void
     {
-        $this->send(self::PLAN);
+        // The last script of the module draws, those of the extensions are there before
+        $this->send(
+            array_slice(self::PLAN, 0, -1),
+            Extensions::scripts(Extensions::all()),
+            array_slice(self::PLAN, -1)
+        );
     }
 
     public function editAction(): void
@@ -69,12 +79,17 @@ final class ScriptController extends CompatController
     /**
      * Sends the files as one script. The browser asks each time, and gets them again only if one has changed.
      *
-     * @param list<string> $names
+     * @param list<string> $names Of the module
+     * @param list<array{string, string, string}> $extensions The scripts of the extensions, see Extensions::scripts()
+     * @param list<string> $last Of the module, after those of the extensions
      */
-    private function send(array $names): void
+    private function send(array $names, array $extensions = [], array $last = []): void
     {
         $dir = $this->Module()->getJsDir();
-        $files = array_map(fn(string $name): string => $dir . DIRECTORY_SEPARATOR . $name, $names);
+        // Each with the folder and module it is named after for define(), like topology/labels
+        $own = fn(string $name): array => [$dir . DIRECTORY_SEPARATOR . $name, $dir, 'topology'];
+        $sources = [...array_map($own, $names), ...$extensions, ...array_map($own, $last)];
+        $files = array_column($sources, 0);
         $response = $this->getResponse()
             ->setHeader('Content-Type', 'application/javascript', true)
             ->setHeader('Cache-Control', 'public,no-cache,must-revalidate', true);
@@ -85,9 +100,8 @@ final class ScriptController extends CompatController
         }
 
         $script = '';
-        foreach ($files as $file) {
-            // Each file gets its name for define(), like topology/labels
-            $script .= JavaScript::optimizeDefine((string) file_get_contents($file), $file, $dir, 'topology') . "\n;\n";
+        foreach ($sources as [$file, $folder, $module]) {
+            $script .= JavaScript::optimizeDefine((string) file_get_contents($file), $file, $folder, $module) . "\n;\n";
         }
 
         $response->setHeader('ETag', '"' . FileCache::etagForFiles($files) . '"')->setBody($script);

@@ -176,9 +176,9 @@ test('a host dropped on a group adds an element there', async ({ page }) => {
   const { x, y } = centre(await frame(page, 'group:1'));
   await page.locator('.topology-plan').evaluate((plan, { x, y }) => {
     const data = new DataTransfer();
-    data.setData('topology/host', JSON.stringify({ host: 'web05' }));
+    data.setData('topology/host', JSON.stringify({ host: 'web05', type: '' }));
     plan.dispatchEvent(new DragEvent('drop', { dataTransfer: data, clientX: x, clientY: y, bubbles: true, cancelable: true }));
   }, { x, y });
 
-  expect(await sent(page, '/add')).toMatchObject([{ host: 'web05', group: '1' }]);
+  expect(await sent(page, '/add')).toMatchObject([{ host: 'web05', type: '', group: '1' }]);
 });

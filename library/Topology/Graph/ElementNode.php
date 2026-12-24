@@ -11,6 +11,7 @@ use Icinga\Module\Icingadb\Model\Service;
 use Icinga\Module\Icingadb\Model\ServiceState;
 use Icinga\Module\Icingadb\Model\ServicestateSummary;
 use Icinga\Module\Icingadb\Util\PerfData;
+use Icinga\Module\Topology\Hook\V1\ElementType;
 use Icinga\Module\Topology\Label\Above;
 use Icinga\Module\Topology\Label\Label;
 use Icinga\Module\Topology\Label\Metric;
@@ -22,6 +23,9 @@ use Icinga\Module\Topology\Plan\Value;
 /**
  * An element as node: a box with the state of its host, the states of its services and the performance data it shows.
  * With a worst service, the box has its state and the {@see Stat} above it.
+ *
+ * An element of a type of an extension has the name of its type: a script of the extension draws what the extension
+ * says it shows. Without that extension it is drawn as a box, so it can still be seen and deleted.
  */
 final class ElementNode extends GraphItem
 {
@@ -32,6 +36,7 @@ final class ElementNode extends GraphItem
      * @param ?ServicestateSummary $summary The services of its host
      * @param list<Service> $problems The services of its host that are not fine, the worst first
      * @param bool $worst Whether the worst of them is shown if the host is up
+     * @param ?ElementType $type Null for an element of the module, or if no extension has its type
      */
     public function __construct(
         Element $element,
@@ -41,7 +46,8 @@ final class ElementNode extends GraphItem
         array $curves,
         ?ServicestateSummary $summary,
         array $problems,
-        bool $worst
+        bool $worst,
+        ?ElementType $type = null
     ) {
         /** @var ?HostState $state */
         $state = $host?->state;
@@ -49,17 +55,22 @@ final class ElementNode extends GraphItem
         /** @var ?ServiceState $problemState */
         $problemState = $problem?->state;
         $colored = self::state($problemState ?? $state);
-        $this->classes = $element->shape === 'box' ? null : $element->shape;
+        $this->classes = $type instanceof ElementType ? 'typed' : ($element->shape === 'box' ? null : $element->shape);
         $lines = $this->lines($element);
 
         parent::__construct(self::id($element->id), [
             'parent'   => $element->group === null ? null : GroupNode::id($element->group),
+            'type'     => $element->type,
+            'sized'    => $type?->resizable === true ? true : null,
+            'bare'     => $type?->framed === false ? true : null,
+            'steady'   => $type?->fades === false ? true : null,
             ...$colored,
             'tip'      => $host instanceof Host ? Tip::ofHost($host, $element->label, $problems) : null,
             'url'      => $host instanceof Host ? Links::host($host)->getAbsoluteUrl() : null,
             'services' => $this->serviceStates($summary),
             'label'    => new Label(
-                $element->label,
+                // Something to see and click
+                $type instanceof ElementType || $element->label !== '' ? $element->label : $element->type ?? '',
                 $element->icon,
                 $table,
                 $curves,

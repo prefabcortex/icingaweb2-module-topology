@@ -5,8 +5,9 @@
  */
 
 /**
- * What is drawn for an element, connection or group besides its frame, and where its parts are: "label", "above"
- * and "badges" of an element, "header", "title", "button" and "corner" of a group
+ * What is drawn for an element, connection or group besides its frame, and where its parts are: "label", "above",
+ * "badges" and "tags" of an element, "header", "title", "tags", "button" and "corner" of a group, "corner" of an element
+ * that can be sized
  *
  * @typedef {{prims: Prim[], boxes: Object<string, Place>}} Art
  */
@@ -17,7 +18,9 @@
  * @typedef {{theme: Theme, ruler: Ruler, arts: Map<string, Art>, edit: boolean}} Drawing
  */
 
-define(["./constants", "./shapes", "./text", "./rows", "./label"], function (constants, SHAPES, Text, Rows, Label) {
+define([
+    "./constants", "./shapes", "./text", "./rows", "./label", "./looks", "./typed", "./tools"
+], function (constants, SHAPES, Text, Rows, Label, Looks, Typed, Tools) {
 
     "use strict";
 
@@ -37,6 +40,9 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
     // How far the badges go below an element
     const BADGES_BELOW = 26;
 
+    // How far the badges of the extensions are from the right edge of an element
+    const TAGS_INSET = 8;
+
     // The size of the corner a group is sized by
     const CORNER = 14;
 
@@ -51,12 +57,14 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
      * The least width of the header of a group or tile
      *
      * @param {Drawing} drawing
-     * @param {LabelData} label
+     * @param {ItemData} data
      * @param {boolean} tile
      */
-    function headerWidth({ theme, ruler }, label, tile)
+    function headerWidth({ theme, ruler }, data, tile)
     {
-        return Math.round(Label.title(theme, ruler, label, TITLE, 'text-light').w + GAP
+        const tags = data.badges?.length ? Label.tags(ruler, data.badges).w + GAP / 2 : 0;
+
+        return Math.round(Label.title(theme, ruler, data.label ?? { title: '' }, TITLE, 'text-light').w + tags + GAP
             + ruler.width(theme.glyph(button(tile)), { size: TITLE, icon: true }) + 2 * (PAD.x + LINE));
     }
 
@@ -79,7 +87,7 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
         };
         const label = data.label ?? { title: '' };
         if (classes === 'group') {
-            data.minWidth = headerWidth(drawing, label, false) - 2 * GROUP_PADDING;
+            data.minWidth = headerWidth(drawing, data, false) - 2 * GROUP_PADDING;
 
             return art;
         }
@@ -103,11 +111,15 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
         if (classes === 'tile') {
             // The badges of a tile are its label
             const inner = Label.badges(ruler, data.services ?? {});
-            data.width = Math.max(170, Math.round(inner.w) + 20, headerWidth(drawing, label, true));
+            data.width = Math.max(170, Math.round(inner.w) + 20, headerWidth(drawing, data, true));
             data.height = Math.max(60, Math.round(inner.h) + 20);
             add('badges', inner, -inner.w / 2, -inner.h / 2);
 
             return art;
+        }
+
+        if (classes === 'typed') {
+            return Typed.create(drawing, data);
         }
 
         const inner = Label.content(theme, ruler, label);
@@ -119,8 +131,17 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
         if (shape?.outline) {
             art.prims.push({
                 path: shape.outline(width, height), x: -width / 2, y: -height / 2,
-                fill: 'element', stroke: tone(data), line: 2, frame: true
+                fill: data.lookBackground ?? 'element', stroke: data.lookStroke ?? tone(data),
+                line: data.lookLineWidth ?? 2, frame: true,
+                dash: Looks.DASHES[data.lookLine ?? '']
             });
+            const { paint } = shape;
+            if (paint) {
+                const tools = Tools.of(drawing);
+                art.prims.push({ x: -width / 2, y: -height / 2, draw: ctx => {
+                    paint(ctx, width, height, tools, theme.color(data.lookStroke ?? tone(data)));
+                } });
+            }
         }
 
         add('label', inner, shift.x - inner.w / 2, shift.y - inner.h / 2);
@@ -147,10 +168,19 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
             wide = Math.max(wide, badges.w);
         }
 
+        // Those of the extensions are on its top edge, at the right
+        let over = 0;
+        if (data.badges?.length) {
+            const tags = Label.tags(ruler, data.badges);
+            over = Math.ceil(tags.h / 2);
+            add('tags', tags, Math.max(-tags.w / 2, width / 2 - TAGS_INSET - tags.w), -height / 2 - tags.h / 2);
+            wide = Math.max(wide, tags.w);
+        }
+
         // What is drawn around the frame is part of the element: of its group, and of what Cytoscape draws of it
         const beside = Math.ceil(Math.max(0, wide / 2 - right));
         Object.assign(data, { width, height, expand: [
-            data.aboveHeight ?? 0, beside, data.services ? BADGES_BELOW : 0, beside
+            Math.max(data.aboveHeight ?? 0, over), beside, data.services ? BADGES_BELOW : 0, beside
         ] });
 
         return art;
@@ -197,6 +227,16 @@ define(["./constants", "./shapes", "./text", "./rows", "./label"], function (con
                 button: { x: -inner.x - wide - 4, y: top, w: wide + 8, h: HEADER }
             }
         };
+
+        // The badges of the extensions follow the title
+        /** @type {{text: string, color: string}[]|undefined} */
+        const badges = node.data('badges');
+        if (badges?.length) {
+            const tags = Label.tags(ruler, badges);
+            const place = { x: inner.x + title.w + GAP / 2, y: top + (HEADER - tags.h) / 2 };
+            art.prims.push(...Rows.move(tags.prims, place.x, place.y));
+            art.boxes.tags = { ...place, w: tags.w, h: tags.h };
+        }
 
         if (edit && ! tile && node.isParent()) {
             const corner = { x: w / 2 - CORNER, y: h / 2 - CORNER, w: CORNER, h: CORNER };

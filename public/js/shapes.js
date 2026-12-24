@@ -3,7 +3,9 @@
  *
  * @typedef {{lines: string,
  *     size: (width: number, height: number) => {width: number, height: number, shift?: cytoscape.Position},
- *     outline?: (width: number, height: number) => string}} Shape
+ *     outline?: (width: number, height: number) => string,
+ *     paint?: (ctx: CanvasRenderingContext2D, width: number, height: number, tools: TopologyTools, color: string) => void
+ * }} Shape
  */
 
 define(function () {

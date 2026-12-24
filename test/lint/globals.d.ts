@@ -6,6 +6,8 @@ declare function define(requirements: string[], factory: (...requirements: any[]
 declare function define(factory: () => unknown): void;
 // What require() returns, see define.js of Icinga Web
 declare module 'topology/*';
+// The script of an extension, see extension.js
+interface Window { require(name: string): (topology: TopologyExtension) => void }
 
 // What the scripts use of the Icinga object
 interface IcingaApp {

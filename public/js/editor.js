@@ -24,8 +24,8 @@
  */
 
 define([
-    "./constants", "./parts", "./layout", "./drag", "./hosts", "./marking", "./properties"
-], function (constants, Parts, Layout, Drag, Hosts, Marking, Properties) {
+    "./constants", "./parts", "./layout", "./drag", "./resize", "./hosts", "./marking", "./properties"
+], function (constants, Parts, Layout, Drag, Resize, Hosts, Marking, Properties) {
 
     "use strict";
 
@@ -346,7 +346,14 @@ define([
 
             // Cytoscape moves the marked elements, the drag the rest. Cytoscape lets go of each dragged node, only
             // the first one counts.
-            cy.on('grabon', event => begin(event.target, 'cytoscape', event.position));
+            // Not by the corner an element is sized by
+            /** @type {(position: cytoscape.Position) => ?cytoscape.NodeSingular} */
+            const cornerOf = position => Parts.at(cy, position, ['corner']);
+            cy.on('grabon', event => {
+                if (cornerOf(event.position) !== event.target) {
+                    begin(event.target, 'cytoscape', event.position);
+                }
+            });
             cy.on('drag', event => {
                 if (dragging && dragging.main === event.target) {
                     dragging.dragged = true;
@@ -359,13 +366,16 @@ define([
                 }
             });
 
-            // A group with something in it is sized by its corner
+            // A group with something in it is sized by its corner, and an element of a type that can be
             /** @type {?{move: (to: cytoscape.Position) => void, end: (to: cytoscape.Position) => boolean}} */
             let sizing = null;
             cy.on('tapstart', event => {
-                const group = Parts.at(cy, event.position, ['corner']);
-                if (group?.isParent()) {
-                    sizing = Drag.size(cy, group, event.position);
+                const sized = cornerOf(event.position);
+                if (sized?.isParent()) {
+                    sizing = Drag.size(cy, sized, event.position);
+                    panning(false);
+                } else if (sized?.data('sized')) {
+                    sizing = Resize.begin(cy, sized, event.position);
                     panning(false);
                 }
             });

@@ -10,6 +10,9 @@ use Icinga\Module\Topology\Access\ChecksAccess;
 use Icinga\Module\Topology\Common\Database;
 use Icinga\Module\Topology\Common\HandlesForms;
 use Icinga\Module\Topology\Common\Objects;
+use Icinga\Module\Topology\Extension\Extensions;
+use Icinga\Module\Topology\Extension\IcingaReadings;
+use Icinga\Module\Topology\Extension\Settings;
 use Icinga\Module\Topology\Forms\LayoutForm;
 use Icinga\Module\Topology\Graph\Graph;
 use Icinga\Module\Topology\Plan\Plan;
@@ -23,6 +26,7 @@ use Icinga\Module\Topology\Widget\PlanControls;
 use Icinga\Module\Topology\Widget\PlanTabs;
 use Icinga\Module\Topology\Widget\Setup;
 use Icinga\Module\Topology\Widget\TopologyPlan;
+use Icinga\Web\Notification;
 use ipl\Web\Url;
 
 final class IndexController extends Controller
@@ -66,11 +70,13 @@ final class IndexController extends Controller
         $edit = $editable && (bool) $this->params->get('edit');
         $saved = View::saved($model);
         $view = $saved->with(array_combine(View::PARAMS, array_map($this->params->get(...), View::PARAMS)));
-        $plan = Plan::load($db, $model->id);
+        $plan = Plan::load($db, $model->id, $model->name);
+        $extensions = Extensions::all();
+        $types = Extensions::types($extensions);
 
         $this->addControl(new PlanControls($plan, $view, $saved, $url, $editable, $edit));
         if ($edit) {
-            $this->addContent(new Editor($db, $objects, $model->id, $plan, $view));
+            $this->addContent(new Editor($db, $objects, $model->id, $plan, $view, $types));
         } else {
             // A reload would end what is being arranged
             $this->setAutorefreshInterval(10);
@@ -82,14 +88,36 @@ final class IndexController extends Controller
             return;
         }
 
+        $states = States::load($objects, $plan, $view->worst);
+        $readings = new IcingaReadings($objects);
+        $readings->add($states->services);
+
+        $items = Graph::of($plan, $states, $types);
+        $added = $extensions === [] ? ['failed' => [], 'actions' => []] : Extensions::decorate(
+            $extensions,
+            $plan,
+            $items,
+            Settings::ofPlan($db, $plan),
+            $readings
+        );
+        // Who edits the plan can do something about it
+        foreach ($edit ? $added['failed'] : [] as $module) {
+            Notification::error(sprintf(
+                $this->translate('The extension %s failed, see the log of Icinga Web'),
+                $module
+            ));
+        }
+
         $this->addContent(new TopologyPlan(
             $model->id,
             $model->name,
-            Graph::of($plan, States::load($objects, $plan, $view->worst)),
+            $items,
             $plan->layouts,
             $view,
             $saved,
-            $edit
+            $edit,
+            $added['actions'],
+            Extensions::scriptNames(Extensions::scripts($extensions))
         ));
     }
 

@@ -16,7 +16,19 @@ define(["./text"], function (Text) {
         ctx.textBaseline = 'alphabetic';
         ctx.lineJoin = 'round';
         for (const prim of prims) {
+            if ('draw' in prim) {
+                ctx.save();
+                ctx.translate(prim.x, prim.y);
+                prim.draw(ctx);
+                ctx.restore();
+                continue;
+            }
+
             if ('text' in prim) {
+                if (prim.when && ! prim.when()) {
+                    continue;
+                }
+
                 ctx.font = ruler.font(prim);
                 ctx.fillStyle = theme.color(prim.fill);
                 ctx.textAlign = prim.align ?? 'start';
@@ -24,7 +36,7 @@ define(["./text"], function (Text) {
                 continue;
             }
 
-            if (prim.edit && ! edit) {
+            if ((prim.edit && ! edit) || (prim.marked && ! marked)) {
                 continue;
             }
 

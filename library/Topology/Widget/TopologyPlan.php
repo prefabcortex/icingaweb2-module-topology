@@ -8,6 +8,7 @@ use Icinga\Module\Icingadb\Common\HostStates;
 use Icinga\Module\Icingadb\Common\ServiceStates;
 use Icinga\Module\Topology\Graph\Graph;
 use Icinga\Module\Topology\Graph\GraphItem;
+use Icinga\Module\Topology\Hook\V1\Action;
 use Icinga\Module\Topology\Plan\View;
 use Icinga\Util\Json;
 use ipl\Html\BaseHtmlElement;
@@ -32,6 +33,8 @@ final class TopologyPlan extends BaseHtmlElement
      * @param array<string, string> $layouts Positions as JSON, by view
      * @param View $view How the plan is shown now
      * @param View $saved How it is shown without parameters
+     * @param list<Action> $actions What the extensions add to the menu of the plan
+     * @param list<string> $scripts The scripts of the extensions, by their names for require()
      *
      * @see Graph
      */
@@ -42,7 +45,9 @@ final class TopologyPlan extends BaseHtmlElement
         private readonly array $layouts,
         private readonly View $view,
         private readonly View $saved,
-        private readonly bool $edit
+        private readonly bool $edit,
+        private readonly array $actions = [],
+        private readonly array $scripts = []
     ) {
         $this->translationDomain = 'topology';
     }
@@ -66,6 +71,8 @@ final class TopologyPlan extends BaseHtmlElement
             'data-failed'           => $this->edit ? $this->translate('The change was not saved') : null,
             'data-undrawn'          => $this->translate('The plan cannot be drawn, see the log of the browser'),
             'data-words'            => Json::encode($this->words()),
+            'data-actions'          => $this->actions === [] ? null : Json::encode($this->actions),
+            'data-scripts'          => $this->scripts === [] ? null : Json::encode($this->scripts),
             'data-elements'         => Json::encode(array_values($this->items)),
             'data-layouts'          => Json::encode($this->layouts, JSON_FORCE_OBJECT)
         ]);

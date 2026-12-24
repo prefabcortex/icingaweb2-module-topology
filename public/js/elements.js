@@ -1,13 +1,24 @@
 /**
- * One item of a plan as the server sends it, see library/Topology/Graph. The scripts add the last eight.
+ * One item of a plan as the server sends it, see library/Topology/Graph. The scripts add the last nine, and
+ * those of the looks, see Looks.apply().
+ * type, content, sized, bare, steady: of an element of a type of an extension, see ElementNode.php.
  * tip: what its tooltip says about its host or service, see Tip.php.
+ * rows, badges, tips, actions: what the extensions add, see Item.php.
  * expand: the room around its frame that is drawn on, as top, right, bottom and left.
+ * size: of an element the user sized, see Typed.prepare().
  * inside: what is in a collapsed group, for its tooltip.
  *
+ * @typedef {{label: string, url: string, icon?: string}} ActionData
  * @typedef {{id: string, parent?: string, source?: string, target?: string, label?: LabelData, above?: AboveData,
  *     state?: string, severity?: number, handled?: true, tip?: TipData, url?: string,
- *     services?: Object<string, number>, minWidth?: number, aboveHeight?: number, width?: number, height?: number,
- *     expand?: number[], unique?: string, beside?: boolean, inside?: ItemData[]}} ItemData
+ *     services?: Object<string, number>, type?: string, content?: Object<string, unknown>, sized?: true, bare?: true,
+ *     steady?: true, rows?: {name: string, value: string}[], badges?: {text: string, color: string}[],
+ *     tips?: {name: string, value: string}[], actions?: ActionData[], look?: LookData,
+ *     lookOpacity?: number, lookFaded?: number, lookLine?: string, lookStroke?: string,
+ *     lookLineColor?: string, lookLineWidth?: number, lookBackground?: string,
+ *     lookPulse?: number, lookFlow?: number, minWidth?: number, aboveHeight?: number, width?: number,
+ *     height?: number, expand?: number[], unique?: string, beside?: boolean, size?: {w: number, h: number},
+ *     inside?: ItemData[]}} ItemData
  * @typedef {{data: ItemData, classes?: string, selectable?: boolean, grabbable?: boolean}} Item
  */
 
@@ -79,6 +90,21 @@ define(["./constants"], function (constants) {
                 ...(before ? [{ data: { id: id + ':layout', source: before, target: id }, classes: 'layout' }] : [])
             ];
         });
+    }
+
+    /**
+     * The rows the extensions add to an element or connection become the last table of its label
+     *
+     * @param {Item[]} elements
+     */
+    function rows(elements)
+    {
+        for (const { data } of elements.filter(item => item.data.rows?.length && item.classes !== 'group')) {
+            const added = { rows: (data.rows ?? []).map(row => ({ ...row, suffix: '' })) };
+            data.label = { title: '', ...data.label, tables: [...data.label?.tables ?? [], added] };
+        }
+
+        return elements;
     }
 
     /**
@@ -201,5 +227,5 @@ define(["./constants"], function (constants) {
             .map(({ data }) => corner(data.id))];
     }
 
-    return { parents: parentsOf, split, sum, collapse, corner, corners };
+    return { parents: parentsOf, rows, split, sum, collapse, corner, corners };
 });

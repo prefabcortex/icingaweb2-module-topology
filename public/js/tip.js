@@ -32,11 +32,12 @@ define(["./constants"], function (constants) {
      *
      * @param {ItemData} data
      */
-    function nameOf({ id, label, tip })
+    function nameOf({ id, label, tip, content })
     {
         const service = id.startsWith('connection:') ? tip?.name : null;
 
-        return service || label?.title || tip?.name || '';
+        // Without a label a plan, a host group or a gauge shows its own name
+        return service || label?.title || tip?.name || String(content?.name ?? '');
     }
 
     /**
@@ -83,9 +84,9 @@ define(["./constants"], function (constants) {
      */
     function create(data, words)
     {
-        const { tip, inside = [] } = data;
+        const { tip, tips = [], inside = [] } = data;
         const { state, handled } = tip ?? data;
-        if (! state) {
+        if (! state && tips.length === 0) {
             return null;
         }
 
@@ -113,7 +114,8 @@ define(["./constants"], function (constants) {
             ...(state ? [row('state', dot(shown), inWords(shown), tip?.since ? ` ${tip.since}` : '')] : []),
             ...(tip?.output ? [row('output', tip.output)] : []),
             ...problems.slice(0, MOST).map(problem => row('problem', dot(problem), `${problem.name} (${inWords(problem)})`)),
-            ...(more ? [row('more', words.more.replace('%d', String(more)))] : [])
+            ...(more ? [row('more', words.more.replace('%d', String(more)))] : []),
+            ...tips.map(added => row('added', row('key', added.name), row('value', added.value)))
         );
     }
 

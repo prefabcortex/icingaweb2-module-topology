@@ -10,5 +10,5 @@
     // Cytoscape is a global of its script, see globals.d.ts
     "allowUmdGlobalAccess": true
   },
-  "include": ["../../public/js/*.js", "globals.d.ts"]
+  "include": ["../../public/js/*.js", "../../public/js/extension.d.ts", "globals.d.ts"]
 }

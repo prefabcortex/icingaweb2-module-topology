@@ -19,6 +19,7 @@
     .fa-server::before { content: "S"; }
     .fa-window-minimize::before { content: "_"; }
     .fa-window-maximize::before { content: "M"; }
+    .fa-circle-exclamation::before { content: "!"; }
     #main { position: absolute; inset: 0; }
     .container { position: absolute; inset: 0; }
     /* module.less makes it relative, so it needs a height of its own */
@@ -95,8 +96,9 @@
     const refs = {};
     window.define = (...args) => {
       const factory = args.pop();
-      const name = 'topology/' + document.currentScript.src.split('/').pop().replace('.js', '');
-      refs[name] = factory(...(args.pop() ?? []).map(path => refs['topology/' + path.slice(2)]));
+      const { src, dataset } = document.currentScript;
+      const name = (dataset.module ?? 'topology') + '/' + src.split('/').pop().replace('.js', '');
+      refs[name] = factory(...(args.pop() ?? []).map(path => refs[name.split('/')[0] + '/' + path.slice(2)]));
     };
     window.require = name => refs[name];
   </script>
@@ -107,7 +109,11 @@
   <script src="../../public/js/theme.js"></script>
   <script src="../../public/js/text.js"></script>
   <script src="../../public/js/rows.js"></script>
+  <script src="../../public/js/looks.js"></script>
   <script src="../../public/js/label.js"></script>
+  <script src="../../public/js/tools.js"></script>
+  <script src="../../public/js/extension.js"></script>
+  <script src="../../public/js/typed.js"></script>
   <script src="../../public/js/art.js"></script>
   <script src="../../public/js/paint.js"></script>
   <script src="../../public/js/renderer.js"></script>
@@ -119,7 +125,10 @@
   <script src="../../public/js/collapse.js"></script>
   <script src="../../public/js/pointer.js"></script>
   <script src="../../public/js/topology.js"></script>
+  <!-- An extension, as ScriptController sends its script with those of the plan -->
+  <script src="extension/sample.js" data-module="sample"></script>
   <script src="../../public/js/drag.js"></script>
+  <script src="../../public/js/resize.js"></script>
   <script src="../../public/js/properties.js"></script>
   <script src="../../public/js/hosts.js"></script>
   <script src="../../public/js/marking.js"></script>

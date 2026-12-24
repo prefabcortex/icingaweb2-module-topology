@@ -13,7 +13,7 @@ final class HostListTest extends TestCase
 {
     public function testAHostIsFoundByItsNamesAndThoseOfItsHostGroups(): void
     {
-        $html = (new HostList([$this->host('db01', 'Database db01')], [], [
+        $html = (new HostList([$this->host('db01', 'Database db01')], [], [], [
             'db01' => ['databases' => 'Databases', 'berlin' => 'Site Berlin']
         ]))->render();
 
@@ -26,7 +26,7 @@ final class HostListTest extends TestCase
 
     public function testTheHostGroupsOfAllHostsAreTheChoiceSortedByTheirDisplayNames(): void
     {
-        $html = (new HostList([$this->host('a'), $this->host('b'), $this->host('c')], [], [
+        $html = (new HostList([$this->host('a'), $this->host('b'), $this->host('c')], [], [], [
             'a' => ['web' => 'Webserver', 'all' => 'alle'],
             'b' => ['web' => 'Webserver', '<b>' => 'Odd & "quoted"']
         ]))->render();
@@ -58,7 +58,7 @@ final class HostListTest extends TestCase
         $groups['h1']['one'] = 'One';
         $groups['h2']['two'] = 'Two';
         $groups['h3']['two'] = 'Two';
-        $html = (new HostList($hosts, [], $groups))->render();
+        $html = (new HostList($hosts, [], [], $groups))->render();
 
         self::assertMatchesRegularExpression(
             '~<li class="topology-host topology-all " draggable="true" data-host="" data-hostgroup="one" hidden'

@@ -102,6 +102,6 @@ test('a host group dropped on a group is sent to become a group there', async ({
   });
 
   await expect.poll(() => sent(page, '/add')).toMatchObject([
-    { host: '', hostgroup: 'site a', group: '1' }
+    { host: '', type: '', hostgroup: 'site a', group: '1' }
   ]);
 });
