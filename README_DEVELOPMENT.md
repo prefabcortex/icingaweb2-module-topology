@@ -24,6 +24,20 @@ on each push (`.github/workflows/ci.yml`), against the Icinga releases in `.gith
 * `application/controllers`: one method per URL. It reads the parameters, checks the permission and puts the rest together.
 * `application/forms`: the fields of a form and how it is saved.
 * `library/Topology/Common`: what controllers and forms share, like the database
+* `library/Topology/Model`: the tables, for Icinga's ORM
+* `library/Topology/ProvidedHook`: what the module gives Icinga Web, the database migrations
+
+## Database schema
+
+A new database gets its tables from `schema/mysql.schema.sql` or `schema/pgsql.schema.sql`, these always have the
+whole schema. An existing one is updated by the files in `schema/mysql-upgrades` and `schema/pgsql-upgrades`, Icinga Web
+runs them under Configuration > Migrations. After a release, a change to the schema goes into the whole schema, with its
+version there, and into a new file for both databases, named after the next version of the module, e.g. `1.1.0.sql`:
+
+* A released one never changes.
+* It ends with its version: delete the row of it from `topology_schema`, then insert it with `success = 'y'`.
+* It must work when run again, as MySQL can't roll back a failed one. Use `IF NOT EXISTS` where possible.
+* Describe it in `providedDescriptions()` of `ProvidedHook/DbMigration.php`.
 
 ## Translations
 

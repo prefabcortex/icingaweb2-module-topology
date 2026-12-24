@@ -37,6 +37,18 @@ CREATE USER topology WITH PASSWORD 'secret';
 CREATE DATABASE topology OWNER topology;
 ```
 
+Then create the tables with the schema of the module. For MySQL or MariaDB:
+
+```
+mysql -u topology -p topology < /usr/share/icingaweb2/modules/topology/schema/mysql.schema.sql
+```
+
+For PostgreSQL:
+
+```
+psql -h localhost -U topology topology < /usr/share/icingaweb2/modules/topology/schema/pgsql.schema.sql
+```
+
 In Icinga Web, go to Configuration > Application > Resources and create an SQL database resource with this database
 and user. If you name it `topology`, that's all. Otherwise choose it under Configuration > Modules > topology >
 Database. This writes `/etc/icingaweb2/modules/topology/config.ini`:
@@ -45,3 +57,5 @@ Database. This writes `/etc/icingaweb2/modules/topology/config.ini`:
 [database]
 resource = "my_resource"
 ```
+
+After an update of the module, changes to the tables show up under Configuration > Migrations. Run them there.

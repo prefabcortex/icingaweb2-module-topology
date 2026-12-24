@@ -34,3 +34,7 @@ msgstr "Änderungen speichern"
 #: application/forms/DatabaseConfigForm.php
 msgid "The SQL database resource with the plans, see resources.ini"
 msgstr "Die SQL-Datenbank-Ressource mit den Plänen, siehe resources.ini"
+
+#: library/Topology/ProvidedHook/DbMigration.php
+msgid "Topology"
+msgstr "Topologie"
