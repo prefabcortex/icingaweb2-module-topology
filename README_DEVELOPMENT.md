@@ -141,6 +141,7 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 ./frontend.sh                     # all tests
 ./frontend.sh drag.spec.js        # one file
 ./frontend.sh -g "group"          # the tests with "group" in their name
+./frontend.sh --extension ../icingaweb2-module-topology-gauges   # the tests of an extension, see doc/04-Extending.md
 ```
 
 * `smoke.spec.js`: the first checks, a label in its box and a group around its element
@@ -192,6 +193,20 @@ version there, and into a new file for both databases, named after the next vers
 * It ends with its version: delete the row of it from `topology_schema`, then insert it with `success = 'y'`.
 * It must work when run again, as MySQL can't roll back a failed one. Use `IF NOT EXISTS` where possible.
 * Describe it in `providedDescriptions()` of `ProvidedHook/DbMigration.php`.
+
+## Extensions
+
+Other modules extend the plans through `library/Topology/Hook/V1`, see [Extending](doc/04-Extending.md). What
+they may rely on is only in that folder: keep its classes compatible, a breaking change is a new `Hook/V2` next
+to it. `library/Topology/Extension` is our side of it: it calls the hooks, catches what they throw and stores
+their settings. The looks are drawn in `public/js/looks.js`, a new look needs a method in
+`Hook/V1/Look.php`, its drawing there and a test in `test/js/looks.spec.js`.
+
+The scripts of extensions get the interface of `public/js/extension.js`. It is described for them in
+`public/js/extension.d.ts`: keep both the same, and raise `VERSION` when something they use changes or goes.
+The test page loads `test/js/extension/sample.js` as an extension, `test/js/extension.spec.js` tests against it. An
+extension must never be able to break a plan: each call into one goes through `Extension.attempt()` in the browser and
+`Extensions::ask()` on the server.
 
 ## Translations
 

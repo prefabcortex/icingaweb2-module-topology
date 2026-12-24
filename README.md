@@ -18,6 +18,7 @@ browser, everyone sees them as tabs.
 * Undo and redo in the edit mode, and snapshots to go back to an earlier state of a plan
 * Download a plan as an image, whole and sharp at any zoom
 * An editor: drag hosts or whole host groups onto the plan, mark, connect, group, delete and edit properties
+* Other modules can extend the plans, see [Extending](doc/04-Extending.md)
 * English and German
 
 ## Documentation
@@ -25,6 +26,7 @@ browser, everyone sees them as tabs.
 * [Installation](doc/01-Installation.md): requirements, the module and its database
 * [Permissions](doc/02-Permissions.md): who sees and edits which plans
 * [Usage](doc/03-Usage.md): the view, the edit mode and its keys
+* [Extending](doc/04-Extending.md): how another module adds looks, fields, menu entries, shapes, its own elements and more
 
 ## Development
 

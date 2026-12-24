@@ -69,10 +69,13 @@ async function draw(page, elements, {
   direction = 'right', lines = 'curved', positions, collapse = [], focus = false, edit = false, steps = {}, since,
   name = 'Plan', actions = [], scripts = ['sample/sample']
 } = {}) {
-  await page.goto('file://' + path.join(__dirname, 'plan.html'));
+  // An extension tests on a page with its own scripts, see frontend.sh
+  await page.goto('file://' + (process.env.TOPOLOGY_PAGE ?? path.join(__dirname, 'plan.html')));
   await page.evaluate(({
     elements, direction, lines, layouts, positioned, collapse, focus, edit, steps, since, name, actions, scripts
   }) => {
+    // Those of an extension under test, see extension/page.js
+    scripts = [...scripts, ...(window.EXTENSION_SCRIPTS ?? [])];
     const container = document.createElement('div');
     container.className = 'topology-plan';
     Object.assign(container.dataset, {
