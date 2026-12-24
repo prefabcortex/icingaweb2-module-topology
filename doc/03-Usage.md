@@ -32,6 +32,9 @@ The plan does not load again by itself while you edit.
 * Drag Plan onto the plan to add another plan as an element, and choose which one in its properties. It shows the
   name of that plan and its problems as on its tab, and a click on it opens that plan. So one plan can be the
   overview of the others, like one per site. Who may not see that plan sees an empty box instead.
+* Drag Note onto the plan to add a sticky note, like who to call or what is planned. Its title, text, color and icon
+  are in its properties. Drag its corner to size it, it never gets smaller than its text. Focus on problems does not
+  fade it. Everyone who may see the plan sees its notes.
 * Drag an element, or a group by its header, to move it. It snaps in line with the others, first with those it is
   connected to, so that the line gets straight. Drop it into another group to move it there. It stays in its own
   group when dropped outside of it, that grows instead.

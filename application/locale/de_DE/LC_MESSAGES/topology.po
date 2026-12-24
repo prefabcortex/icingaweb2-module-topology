@@ -428,6 +428,50 @@ msgstr "Warnung ab"
 msgid "Write it as host!service!value"
 msgstr "Als host!service!wert angeben"
 
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Blue"
+msgstr "Blau"
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Color"
+msgstr "Farbe"
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Drag the corner of the note to size it."
+msgstr "Die Ecke der Notiz ziehen, um ihre Größe zu ändern."
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Green"
+msgstr "Grün"
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Note"
+msgstr "Notiz"
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Orange"
+msgstr "Orange"
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Pink"
+msgstr "Rosa"
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Purple"
+msgstr "Lila"
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Text"
+msgstr "Text"
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Title"
+msgstr "Titel"
+
+#: library/Topology/ProvidedHook/NoteElement.php
+msgid "Yellow"
+msgstr "Gelb"
+
 #: library/Topology/ProvidedHook/PlanElement.php
 msgid "A plan you may not see"
 msgstr "Ein Plan ohne Berechtigung"

@@ -13,6 +13,7 @@ browser, everyone sees them as tabs.
   document or virtual (a box with a dashed border)
 * Connections colored by a service, with performance data and optionally a trend
 * A plan as an element of another plan, with its problems as on its tab: for an overview of all sites
+* Sticky notes on colored paper, for what a plan cannot show
 * Groups, also in other groups. A collapsed group is a tile in the worst state of what is in it.
 * View options: worst state, focus on problems, highlight, line style, direction
 * A tooltip with the state in words, since when, the output of the check and the services with a problem
