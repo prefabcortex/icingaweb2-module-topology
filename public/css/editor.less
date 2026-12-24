@@ -177,6 +177,16 @@
       opacity: .5;
     }
 
+    // All hosts of the chosen host group, see HostList.php
+    &.topology-all {
+      border-bottom: 1px solid @gray-light;
+
+      &.disabled {
+        color: @text-color-light;
+        cursor: default;
+      }
+    }
+
     span {
       overflow: hidden;
       text-overflow: ellipsis;

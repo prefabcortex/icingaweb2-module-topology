@@ -23,6 +23,9 @@ The plan does not load again by itself while you edit.
 
 * Drag a host from the list onto the plan to add it. Use Add empty element for one without a host. The search
   finds a host by its name or by a host group it is in, the choice below it shows only the hosts of one host group.
+* Choose a host group and drag "All hosts as a group" from the top of the list onto the plan: it adds a group
+  named like the host group with an element for each of its hosts, up to 50. Hosts that are on the plan already
+  are added as well.
 * Drag an element, or a group by its header, to move it. It snaps in line with the others, first with those it is
   connected to, so that the line gets straight. Drop it into another group to move it there. It stays in its own
   group when dropped outside of it, that grows instead.

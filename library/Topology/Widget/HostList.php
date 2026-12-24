@@ -6,6 +6,7 @@ namespace Icinga\Module\Topology\Widget;
 
 use Icinga\Module\Icingadb\Model\Host;
 use Icinga\Module\Icingadb\Model\HostState;
+use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Tests\Widget\HostListTest;
 use Icinga\Util\Json;
 use ipl\Html\BaseHtmlElement;
@@ -16,7 +17,8 @@ use ipl\Web\Widget\StateBall;
 
 /**
  * What can be dragged onto the plan to add an element: an empty one and the hosts, with a search
- * field and a choice of their host groups. Hosts that are in the plan are grayed out.
+ * field and a choice of their host groups. Hosts that are in the plan are grayed out. A whole host group can be
+ * dragged as well.
  * @see HostListTest
  */
 final class HostList extends BaseHtmlElement
@@ -47,6 +49,9 @@ final class HostList extends BaseHtmlElement
     protected function assemble(): void
     {
         $list = Html::tag('ul');
+        foreach ($this->sizes() as $group => $hosts) {
+            $list->addHtml($this->all((string) $group, $hosts));
+        }
 
         foreach ($this->hosts as $host) {
             /** @var HostState $state */
@@ -92,6 +97,52 @@ final class HostList extends BaseHtmlElement
             $this->choice(),
             $list
         ]);
+    }
+
+    /**
+     * @return array<string, int> How many of the hosts are in each host group, by its name
+     */
+    private function sizes(): array
+    {
+        $sizes = [];
+        foreach ($this->groups as $of) {
+            foreach (array_keys($of) as $group) {
+                $sizes[$group] = ($sizes[$group] ?? 0) + 1;
+            }
+        }
+
+        return $sizes;
+    }
+
+    /**
+     * All hosts of a host group to drag onto the plan as a group. hosts.js shows it while that host group is chosen.
+     */
+    private function all(string $group, int $hosts): BaseHtmlElement
+    {
+        $fits = $hosts <= Objects::MAX_GROUP;
+
+        return Html::tag(
+            'li',
+            [
+                'class'          => ['topology-host', 'topology-all', $fits ? null : 'disabled'],
+                'draggable'      => $fits ? 'true' : 'false',
+                'data-host'      => '',
+                'data-hostgroup' => $group,
+                'hidden'         => true,
+                'title'          => $fits ? $this->translate(
+                    'Drag onto the plan to add a group with an element for each of these hosts'
+                ) : null
+            ],
+            [new Icon('object-group'), Html::tag('span', $fits ? sprintf($this->translatePlural(
+                'This host as a group',
+                'All %d hosts as a group',
+                $hosts
+            ), $hosts) : sprintf(
+                $this->translate('%d hosts: a group can be added with up to %d'),
+                $hosts,
+                Objects::MAX_GROUP
+            ))]
+        );
     }
 
     /**

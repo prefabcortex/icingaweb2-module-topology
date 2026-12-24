@@ -16,7 +16,7 @@ browser, everyone sees them as tabs.
 * A tooltip with the state in words, since when, the output of the check and the services with a problem
 * Positions and the saved view are the same for everyone
 * Download a plan as an image, whole and sharp at any zoom
-* An editor: drag hosts onto the plan, mark, connect, group, delete and edit properties
+* An editor: drag hosts or whole host groups onto the plan, mark, connect, group, delete and edit properties
 * English and German
 
 ## Documentation

@@ -386,12 +386,24 @@ msgid "This plan is still empty"
 msgstr "Dieser Plan ist noch leer"
 
 #: library/Topology/Widget/HostList.php
+#, php-format
+msgid "%d hosts: a group can be added with up to %d"
+msgstr "%d Hosts: als Gruppe gehen höchstens %d"
+
+#: library/Topology/Widget/HostList.php
 msgid "Add empty element here"
 msgstr "Leeres Element hier hinzufügen"
 
 #: library/Topology/Widget/HostList.php
 msgid "All host groups"
 msgstr "Alle Hostgruppen"
+
+#: library/Topology/Widget/HostList.php
+msgid ""
+"Drag onto the plan to add a group with an element for each of these hosts"
+msgstr ""
+"Auf den Plan ziehen, um eine Gruppe mit einem Element für jeden dieser Hosts "
+"hinzuzufügen"
 
 #: library/Topology/Widget/HostList.php
 msgid "Drag onto the plan to add an element without host"
@@ -412,6 +424,13 @@ msgstr "Hosts suchen"
 #: library/Topology/Widget/HostList.php
 msgid "Show only the hosts of a host group"
 msgstr "Nur die Hosts einer Hostgruppe zeigen"
+
+#: library/Topology/Widget/HostList.php
+#, php-format
+msgid "This host as a group"
+msgid_plural "All %d hosts as a group"
+msgstr[0] "Diesen Host als Gruppe"
+msgstr[1] "Alle %d Hosts als Gruppe"
 
 #: library/Topology/Widget/NoPlans.php
 msgid "No plans configured."

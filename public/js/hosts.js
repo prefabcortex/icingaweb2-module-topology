@@ -1,7 +1,7 @@
 /**
- * What is added to a plan: the element of a host, or an empty one without
+ * What is added to a plan: the element of a host, or a group with the hosts of a host group
  *
- * @typedef {{host?: string}} Added
+ * @typedef {{host?: string, hostgroup?: string}} Added
  */
 
 define(["./constants"], function (constants) {
@@ -11,7 +11,8 @@ define(["./constants"], function (constants) {
     const { GROUP, HOST } = constants;
 
     /**
-     * A host or tool of the list is dragged: an empty name is an element without host
+     * A host or tool of the list is dragged: an empty name is an element without host. A host group becomes a group
+     * with its hosts.
      *
      * @param {JQuery.TriggeredEvent} event
      */
@@ -21,8 +22,8 @@ define(["./constants"], function (constants) {
             /** @type {DragEvent} */ (event.originalEvent).dataTransfer
         );
         transfer.effectAllowed = 'copy';
-        const { host } = event.currentTarget.dataset;
-        transfer.setData(HOST, JSON.stringify({ host }));
+        const { host, hostgroup = '' } = event.currentTarget.dataset;
+        transfer.setData(HOST, JSON.stringify({ host, hostgroup }));
     }
 
     /**
@@ -39,6 +40,13 @@ define(["./constants"], function (constants) {
         for (const host of hosts) {
             host.hidden = ! words.every(word => host.dataset.search?.includes(word))
                 || (group !== '' && ! JSON.parse(host.dataset.groups ?? '[]').includes(group));
+        }
+
+        // All hosts of the chosen host group can be dragged at once
+        /** @type {NodeListOf<HTMLElement>} */
+        const all = list.querySelectorAll('[data-hostgroup]');
+        for (const hostgroup of all) {
+            hostgroup.hidden = hostgroup.dataset.hostgroup !== group;
         }
     }
 
@@ -75,7 +83,8 @@ define(["./constants"], function (constants) {
     }
 
     /**
-     * Returns a function that adds an element at a point of the plan, in the innermost group at that spot.
+     * Returns a function that adds an element, or the hosts of a host group as a group, at a point of the plan, in
+     * the innermost group at that spot.
      * The others go along, so that a view without layout keeps them where they are.
      *
      * @param {TopologyApp} topology
@@ -89,7 +98,7 @@ define(["./constants"], function (constants) {
             container.parentElement?.querySelector('.topology-add')
         );
 
-        return ({ host = '' }, { x, y }) => {
+        return ({ host = '', hostgroup = '' }, { x, y }) => {
             /** @type {cytoscape.NodeCollection} */
             const groups = cy.nodes('.group').filter(node => Math.abs(x - node.position('x')) <= node.outerWidth() / 2
                 && Math.abs(y - node.position('y')) <= node.outerHeight() / 2);
@@ -97,6 +106,7 @@ define(["./constants"], function (constants) {
 
             topology.submit(container, form, {
                 host,
+                hostgroup,
                 group: group ? group.id().slice(GROUP.length) : '',
                 view,
                 x,

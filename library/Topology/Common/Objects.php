@@ -19,6 +19,9 @@ final readonly class Objects
 {
     use Auth;
 
+    /** How many hosts of a host group become a group of a plan at once, more in one group are hard to read */
+    public const MAX_GROUP = 50;
+
     public function __construct(public Connection $db)
     {
     }
@@ -64,6 +67,23 @@ final readonly class Objects
         }
 
         return $groups;
+    }
+
+    /**
+     * The hosts of a host group the user may see, by their display names
+     *
+     * @param int $limit How many at most
+     *
+     * @return list<Host>
+     */
+    public function hostsOf(string $group, int $limit): array
+    {
+        $query = Host::on($this->db)
+            ->filter(Filter::equal('hostgroup.name', $group))
+            ->orderBy('display_name')
+            ->limit($limit);
+
+        return iterator_to_array($this->restrict($query), false);
     }
 
     /**

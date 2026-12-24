@@ -51,6 +51,31 @@ final class HostListTest extends TestCase
         self::assertStringContainsString('type="search"', $html);
     }
 
+    public function testAHostGroupIsDraggedAsAWholeUnlessItHasTooManyHosts(): void
+    {
+        $hosts = array_map(fn(int $number): Host => $this->host("h$number"), range(1, 51));
+        $groups = array_fill_keys(array_map(fn(Host $host): string => $host->name, $hosts), ['big' => 'Big']);
+        $groups['h1']['one'] = 'One';
+        $groups['h2']['two'] = 'Two';
+        $groups['h3']['two'] = 'Two';
+        $html = (new HostList($hosts, [], $groups))->render();
+
+        self::assertMatchesRegularExpression(
+            '~<li class="topology-host topology-all " draggable="true" data-host="" data-hostgroup="one" hidden'
+            . '[^>]*>.*?<span>This host as a group</span></li>~',
+            $html
+        );
+        self::assertMatchesRegularExpression(
+            '~draggable="true" data-host="" data-hostgroup="two" hidden[^>]*>.*?<span>All 2 hosts as a group<~',
+            $html
+        );
+        self::assertMatchesRegularExpression(
+            '~<li class="topology-host topology-all disabled" draggable="false" data-host="" data-hostgroup="big"'
+            . ' hidden>.*?<span>51 hosts: a group can be added with up to 50</span></li>~',
+            $html
+        );
+    }
+
     private function host(string $name, ?string $label = null): Host
     {
         $state = new HostState();
