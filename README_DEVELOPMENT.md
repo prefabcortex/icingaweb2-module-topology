@@ -23,8 +23,10 @@ on each push (`.github/workflows/ci.yml`), against the Icinga releases in `.gith
 
 * `application/controllers`: one method per URL. It reads the parameters, checks the permission and puts the rest together.
 * `application/forms`: the fields of a form and how it is saved.
-* `library/Topology/Common`: what controllers and forms share, like the database
+* `library/Topology/Common`: what controllers and forms share: the database, the access of the user, Icinga's objects
 * `library/Topology/Model`: the tables, for Icinga's ORM
+* `library/Topology/Plan`: loads and computes, without HTML
+* `library/Topology/Widget`: turns what was loaded into the HTML of the page around the plan
 * `library/Topology/ProvidedHook`: what the module gives Icinga Web, the database migrations
 
 ## Database schema
