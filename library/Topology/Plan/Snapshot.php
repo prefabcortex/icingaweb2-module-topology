@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Plan;
 
+use Icinga\Application\Logger;
 use Icinga\Authentication\Auth;
+use Icinga\Exception\Json\JsonDecodeException;
+use Icinga\Module\Topology\Hook\V1\ExtensionHook;
 use Icinga\Module\Topology\Model\Connection as ConnectionModel;
 use Icinga\Module\Topology\Model\Element;
 use Icinga\Module\Topology\Model\ElementGroup;
@@ -12,6 +15,7 @@ use Icinga\Module\Topology\Tests\Plan\SnapshotTest;
 use Icinga\Util\Json;
 use ipl\Sql\Connection;
 use PDO;
+use Throwable;
 use UnexpectedValueException;
 
 /**
@@ -19,7 +23,7 @@ use UnexpectedValueException;
  * @phpstan-type Rows array<Row>
  * @phpstan-type Summary array{id: int, ctime: int, username: string, groups: int, elements: int, connections: int}
  * @phpstan-type Content array{plan: Row, element_group: Rows, element: Rows,
- *     connection: Rows, shown_value: Rows, layout: Rows}
+ *     connection: Rows, shown_value: Rows, extension_setting?: Rows, layout: Rows}
  *
  * A plan at some time: all its rows with their ids, to jump back to it. The steps of undo and redo are the same, in a
  * table of their own.
@@ -44,7 +48,7 @@ final class Snapshot
     private const KINDS = ['element_group' => 'group', 'element' => 'element', 'connection' => 'connection'];
 
     /** The tables with the rows of a plan, in the order they are filled */
-    private const TABLES = ['element_group', 'element', 'connection', 'shown_value', 'layout'];
+    private const TABLES = ['element_group', 'element', 'connection', 'shown_value', 'extension_setting', 'layout'];
 
     /** What the columns point to */
     private const REFERENCES = [
@@ -211,12 +215,15 @@ final class Snapshot
     /**
      * Creates a new plan with the rows of the plan, all with new ids, without its snapshots
      *
+     * @param array<string, list<ExtensionHook>> $extensions By the name of their module, each is told the new ids, see
+     *     {@see ExtensionHook::copied()}
+     *
      * @return int The id of the new plan
      */
-    public static function copy(Connection $db, int $planId, string $name): int
+    public static function copy(Connection $db, int $planId, string $name, array $extensions = []): int
     {
         /** @var int */
-        return $db->transaction(function (Connection $db) use ($planId, $name): int {
+        return $db->transaction(function (Connection $db) use ($planId, $name, $extensions): int {
             $content = self::read($db, $planId);
             // The collapsed groups are set below, with their new ids
             $db->insert('plan', [...$content['plan'], 'name' => $name, 'collapse' => null]);
@@ -225,11 +232,15 @@ final class Snapshot
             // The new ids by kind and old id
             $ids = ['group' => [], 'element' => [], 'connection' => []];
             foreach (self::TABLES as $table) {
-                foreach ($content[$table] as $row) {
+                foreach ($content[$table] ?? [] as $row) {
                     $old = (int) ($row['id'] ?? 0);
                     unset($row['id']);
-                    // A shown value has no plan
+                    // The settings of an item have no plan
                     $row = [...$row, ...(isset($row['plan_id']) ? ['plan_id' => $newId] : [])];
+                    if ($table === 'extension_setting') {
+                        $row['settings'] = self::copied($extensions, $row, $ids);
+                    }
+
                     // A group may be in one with a higher id: its parent is set below
                     foreach ($table === 'element_group' ? [] : self::REFERENCES as $column => $kind) {
                         if (! isset($row[$column])) {
@@ -355,8 +366,8 @@ final class Snapshot
      */
     private static function write(Connection $db, int $planId, array $content): void
     {
-        // The shown values go with their elements and connections
-        foreach (['connection', 'element', 'element_group', 'layout'] as $table) {
+        // The shown values and the settings of the extensions go with their elements, groups and connections
+        foreach (['connection', 'element', 'element_group', 'layout', 'extension_setting'] as $table) {
             $db->delete($table, ['plan_id = ?' => $planId]);
         }
 
@@ -373,13 +384,46 @@ final class Snapshot
             $db->update('element_group', ['parent_id' => $group['parent_id']], ['id = ?' => $group['id']]);
         }
 
-        foreach (['element', 'connection', 'shown_value', 'layout'] as $table) {
-            foreach ($content[$table] as $line) {
+        // One from before the extensions has no settings
+        foreach (['element', 'connection', 'shown_value', 'extension_setting', 'layout'] as $table) {
+            foreach ($content[$table] ?? [] as $line) {
                 $db->insert($table, $line);
             }
         }
 
         $db->update('plan', $content['plan'], ['id = ?' => $planId]);
+    }
+
+    /**
+     * The settings of an extension for the copy of an item, as the extension wants them
+     *
+     * @param array<string, list<ExtensionHook>> $extensions
+     * @param Row $row
+     * @param array<string, array<int, int>> $ids By kind (group, element or connection) and old id
+     */
+    private static function copied(array $extensions, array $row, array $ids): string
+    {
+        $stored = (string) $row['settings'];
+        $hooks = $extensions[(string) $row['module']] ?? [];
+        try {
+            /** @var ?array<string, mixed> $settings */
+            $settings = Json::decode($stored, true);
+            if ($hooks === [] || ! is_array($settings)) {
+                return $stored;
+            }
+
+            foreach ($hooks as $hook) {
+                $settings = $hook->copied($settings, $ids);
+            }
+
+            return Json::encode($settings);
+        } catch (JsonDecodeException) {
+            return $stored;
+        } catch (Throwable $throwable) {
+            Logger::error('The extension %s of the topology module failed: %s', $row['module'], $throwable);
+
+            return $stored;
+        }
     }
 
     /**
@@ -438,6 +482,13 @@ final class Snapshot
             . ' LEFT JOIN element e ON e.id = v.element_id LEFT JOIN connection c ON c.id = v.connection_id'
             . ' WHERE e.plan_id = ? OR c.plan_id = ? ORDER BY v.id',
             [$planId, $planId]
+        );
+        $content['extension_setting'] = self::rows(
+            $db,
+            'SELECT s.* FROM extension_setting s LEFT JOIN element e ON e.id = s.element_id'
+            . ' LEFT JOIN element_group g ON g.id = s.group_id LEFT JOIN connection c ON c.id = s.connection_id'
+            . ' WHERE s.plan_id = ? OR e.plan_id = ? OR g.plan_id = ? OR c.plan_id = ? ORDER BY s.id',
+            [$planId, $planId, $planId, $planId]
         );
         $content['layout'] = self::rows($db, 'SELECT * FROM layout WHERE plan_id = ? ORDER BY view', [$planId]);
 

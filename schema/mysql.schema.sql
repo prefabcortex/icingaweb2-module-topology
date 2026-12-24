@@ -32,9 +32,10 @@ CREATE TABLE element (
   id int unsigned NOT NULL AUTO_INCREMENT,
   plan_id int unsigned NOT NULL,
   group_id int unsigned DEFAULT NULL,
+  type varchar(64) DEFAULT NULL COMMENT 'of an extension, null for an element of the module',
   label varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   icon varchar(64) DEFAULT NULL,
-  shape varchar(64) NOT NULL DEFAULT 'box' COMMENT 'how it is drawn, a junction is a point where lines meet',
+  shape varchar(64) NOT NULL DEFAULT 'box' COMMENT 'how it is drawn, one of the module or of an extension',
   host varchar(255) DEFAULT NULL,
   show_address enum('n', 'y') NOT NULL DEFAULT 'n' COMMENT 'the address of its host under its label',
   trend varchar(8) DEFAULT NULL COMMENT 'like 30m, 1h or 1d, without no trend',
@@ -107,6 +108,32 @@ CREATE TABLE snapshot (
   PRIMARY KEY (id),
   KEY idx_snapshot_plan (plan_id),
   CONSTRAINT fk_snapshot_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Other modules can extend the plans. What they store for a plan, element, group or connection is kept here, so it
+-- is copied and deleted with the plan and part of its snapshots.
+CREATE TABLE extension_setting (
+  id int unsigned NOT NULL AUTO_INCREMENT,
+  plan_id int unsigned DEFAULT NULL,
+  element_id int unsigned DEFAULT NULL,
+  group_id int unsigned DEFAULT NULL,
+  connection_id int unsigned DEFAULT NULL,
+  module varchar(64) NOT NULL COMMENT 'the name of the module that extends',
+  settings mediumtext NOT NULL COMMENT 'JSON, only that module knows what is in it',
+
+  PRIMARY KEY (id),
+  UNIQUE KEY idx_extension_setting_plan (plan_id, module),
+  UNIQUE KEY idx_extension_setting_element (element_id, module),
+  UNIQUE KEY idx_extension_setting_group (group_id, module),
+  UNIQUE KEY idx_extension_setting_connection (connection_id, module),
+  CONSTRAINT fk_extension_setting_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE,
+  CONSTRAINT fk_extension_setting_element FOREIGN KEY (element_id) REFERENCES element (id) ON DELETE CASCADE,
+  CONSTRAINT fk_extension_setting_group FOREIGN KEY (group_id) REFERENCES element_group (id) ON DELETE CASCADE,
+  CONSTRAINT fk_extension_setting_connection FOREIGN KEY (connection_id) REFERENCES connection (id) ON DELETE CASCADE,
+  -- Each is of one plan, element, group or connection
+  CONSTRAINT ck_extension_setting_owner CHECK (
+    (plan_id IS NOT NULL) + (element_id IS NOT NULL) + (group_id IS NOT NULL) + (connection_id IS NOT NULL) = 1
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- What undo and redo go back to in the edit mode, see Snapshot.php

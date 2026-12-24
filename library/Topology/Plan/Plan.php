@@ -24,15 +24,17 @@ final readonly class Plan
      * @param list<Connection> $connections
      * @param array<string, string> $layouts positions as JSON, by view
      */
-    private function __construct(
+    public function __construct(
         public array $groups,
         public array $elements,
         public array $connections,
-        public array $layouts
+        public array $layouts,
+        public int $id = 0,
+        public string $name = ''
     ) {
     }
 
-    public static function load(Db $db, int $planId): self
+    public static function load(Db $db, int $planId, string $name = ''): self
     {
         $plan = Filter::equal('plan_id', $planId);
 
@@ -62,7 +64,8 @@ final readonly class Plan
                 $row->group_id,
                 $shown('element_id', $row->id, Value::INFO),
                 $shown('element_id', $row->id, Value::TABLE),
-                Trend::of($row->trend, $shown('element_id', $row->id, Value::TREND), $row->trend_max)
+                Trend::of($row->trend, $shown('element_id', $row->id, Value::TREND), $row->trend_max),
+                $row->type
             );
         }
 
@@ -90,7 +93,7 @@ final readonly class Plan
             $layouts[$row->view] = $row->positions;
         }
 
-        return new self($groups, $elements, $connections, $layouts);
+        return new self($groups, $elements, $connections, $layouts, $planId, $name);
     }
 
     /**

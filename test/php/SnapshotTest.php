@@ -44,6 +44,17 @@ final class SnapshotTest extends TestCase
         );
     }
 
+    public function testMapsTheIdsOfSizesAndCornersToo(): void
+    {
+        self::assertSame(
+            '{"element:20:size":{"x":200,"y":90},"group:30:corner":{"x":3,"y":4}}',
+            Snapshot::mapKeys(
+                '{"element:1:size":{"x":200,"y":90},"group:1:corner":{"x":3,"y":4}}',
+                ['element' => [1 => 20], 'group' => [1 => 30]]
+            )
+        );
+    }
+
     public function testMapsTheGroupsOfAViewAndSortsThem(): void
     {
         self::assertSame('down', Snapshot::mapView('down', []));

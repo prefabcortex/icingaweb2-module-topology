@@ -35,9 +35,10 @@ CREATE TABLE element (
   id serial NOT NULL,
   plan_id integer NOT NULL,
   group_id integer DEFAULT NULL,
+  type varchar(64) DEFAULT NULL, -- of an extension, null for an element of the module
   label varchar(255) NOT NULL,
   icon varchar(64) DEFAULT NULL,
-  shape varchar(64) NOT NULL DEFAULT 'box', -- how it is drawn, a junction is a point where lines meet
+  shape varchar(64) NOT NULL DEFAULT 'box', -- how it is drawn, one of the module or of an extension
   host varchar(255) DEFAULT NULL,
   -- The address of its host under its label
   show_address char(1) NOT NULL DEFAULT 'n' CHECK (show_address IN ('n', 'y')),
@@ -125,6 +126,30 @@ CREATE TABLE snapshot (
 );
 
 CREATE INDEX idx_snapshot_plan ON snapshot (plan_id);
+
+-- Other modules can extend the plans. What they store for a plan, element, group or connection is kept here, so it
+-- is copied and deleted with the plan and part of its snapshots.
+CREATE TABLE extension_setting (
+  id serial NOT NULL,
+  plan_id integer DEFAULT NULL,
+  element_id integer DEFAULT NULL,
+  group_id integer DEFAULT NULL,
+  connection_id integer DEFAULT NULL,
+  module varchar(64) NOT NULL, -- the name of the module that extends
+  settings text NOT NULL, -- JSON, only that module knows what is in it
+
+  CONSTRAINT pk_extension_setting PRIMARY KEY (id),
+  CONSTRAINT idx_extension_setting_plan UNIQUE (plan_id, module),
+  CONSTRAINT idx_extension_setting_element UNIQUE (element_id, module),
+  CONSTRAINT idx_extension_setting_group UNIQUE (group_id, module),
+  CONSTRAINT idx_extension_setting_connection UNIQUE (connection_id, module),
+  CONSTRAINT fk_extension_setting_plan FOREIGN KEY (plan_id) REFERENCES plan (id) ON DELETE CASCADE,
+  CONSTRAINT fk_extension_setting_element FOREIGN KEY (element_id) REFERENCES element (id) ON DELETE CASCADE,
+  CONSTRAINT fk_extension_setting_group FOREIGN KEY (group_id) REFERENCES element_group (id) ON DELETE CASCADE,
+  CONSTRAINT fk_extension_setting_connection FOREIGN KEY (connection_id) REFERENCES connection (id) ON DELETE CASCADE,
+  -- Each is of one plan, element, group or connection
+  CONSTRAINT ck_extension_setting_owner CHECK (num_nonnulls(plan_id, element_id, group_id, connection_id) = 1)
+);
 
 -- What undo and redo go back to in the edit mode, see Snapshot.php
 CREATE TABLE undo_step (

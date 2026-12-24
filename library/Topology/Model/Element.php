@@ -14,10 +14,12 @@ use ipl\Orm\Model;
  * @property int $id
  * @property int $plan_id
  * @property ?int $group_id
+ * @property ?string $type Of an extension, like "topologygauges-dial", else an element of the module
  * @property string $label
  * @property ?string $icon
  * @property string $shape How it is drawn: box, junction (a point where lines meet), ellipse, hexagon,
- *     diamond, cloud, database, queue, stack, shield, document or virtual (a box with a dashed border)
+ *     diamond, cloud, database, queue, stack, shield, document, virtual (a box with a dashed border) or one of an
+ *     extension, like "topologyshapes-router"
  * @property ?string $host
  * @property string $show_address Whether the address of its host is under its label, y or n
  * @property ?string $trend How far back its trend goes, like 30m, 1h or 1d
@@ -41,6 +43,7 @@ final class Element extends Model
         return [
             'plan_id',
             'group_id',
+            'type',
             'label',
             'icon',
             'shape',
