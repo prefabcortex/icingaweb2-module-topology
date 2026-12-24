@@ -15,10 +15,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: application/controllers/IndexController.php
-msgid "No plans configured."
-msgstr "Keine Pläne konfiguriert."
-
 #: application/controllers/IndexController.php configuration.php
 #: library/Topology/ProvidedHook/DbMigration.php
 msgid "Topology"
@@ -27,6 +23,11 @@ msgstr "Topologie"
 #: application/controllers/IndexController.php
 msgid "Unknown plan"
 msgstr "Unbekannter Plan"
+
+#: application/controllers/PlanController.php application/forms/PlanForm.php
+#: library/Topology/Widget/NoPlans.php library/Topology/Widget/PlanTabs.php
+msgid "Create plan"
+msgstr "Plan anlegen"
 
 #: application/forms/DatabaseConfigForm.php configuration.php
 msgid "Database"
@@ -47,6 +48,44 @@ msgstr "Änderungen speichern"
 #: application/forms/DatabaseConfigForm.php
 msgid "The SQL database resource with the plans, see resources.ini"
 msgstr "Die SQL-Datenbank-Ressource mit den Plänen, siehe resources.ini"
+
+#: application/forms/PlanForm.php
+msgid "Name"
+msgstr "Name"
+
+#: application/forms/PlanForm.php
+msgid "There is a plan with this name already"
+msgstr "Es gibt schon einen Plan mit diesem Namen"
+
+#: application/forms/PlanForm.php
+msgid "Your roles do not let you edit a plan with this name"
+msgstr ""
+"Die eigenen Rollen erlauben es nicht, einen Plan mit diesem Namen zu "
+"bearbeiten"
+
+#: configuration.php
+msgid "Arrange the plans for everyone"
+msgstr "Pläne für alle anordnen"
+
+#: configuration.php
+msgid ""
+"Of the plans shown, let only those with these names be arranged, separated "
+"by commas"
+msgstr ""
+"Von den angezeigten Plänen nur die mit diesen Namen bearbeiten lassen, durch "
+"Kommas getrennt"
+
+#: configuration.php
+msgid ""
+"Show only the plans with these names, separated by commas, * stands for any "
+"text"
+msgstr ""
+"Nur die Pläne mit diesen Namen anzeigen, durch Kommas getrennt, * steht für "
+"beliebigen Text"
+
+#: library/Topology/Widget/NoPlans.php
+msgid "No plans configured."
+msgstr "Keine Pläne konfiguriert."
 
 #: library/Topology/Widget/PlanControls.php
 msgid "Angular"

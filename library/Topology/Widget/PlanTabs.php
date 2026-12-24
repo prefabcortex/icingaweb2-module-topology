@@ -10,7 +10,7 @@ use ipl\I18n\Translation;
 use ipl\Web\Widget\Tabs;
 
 /**
- * A tab for each plan with its problems
+ * A tab for each plan with its problems, and one to create a plan
  */
 final class PlanTabs
 {
@@ -22,7 +22,8 @@ final class PlanTabs
      */
     public function __construct(
         private readonly iterable $plans,
-        private readonly array $problems
+        private readonly array $problems,
+        private readonly bool $editable
     ) {
         $this->translationDomain = 'topology';
     }
@@ -41,6 +42,17 @@ final class PlanTabs
                 ...isset($this->problems[$plan->id]) ? $this->badges($plan->name, $this->problems[$plan->id]) : []
             ]);
         }
+
+        if (! $this->editable) {
+            return;
+        }
+
+        $tabs->add('add', [
+            'label'     => '+',
+            'title'     => $this->translate('Create plan'),
+            'url'       => 'topology/plan/add',
+            'tagParams' => ['data-icinga-modal' => true, 'data-no-icinga-ajax' => true]
+        ]);
     }
 
     /**
