@@ -76,6 +76,8 @@ something internal of Cytoscape. If an update removes the method, the plan says 
 2. `label.js` with `rows.js` and `text.js` lays out a label: pure functions from data to a list of texts and paths
 3. `art.js` puts the lists of one element together, sizes its frame and knows where its parts are
 4. `paint.js` draws a list, `renderer.js` calls it for each node Cytoscape draws
+5. `layers.js` draws what extensions have behind the plan into a canvas of its own below those of Cytoscape, each time
+   Cytoscape says that it has drawn (its event `render`)
 
 Sent to every page:
 
@@ -91,6 +93,7 @@ For a plan:
 * `tools.js`: what they draw with
 * `typed.js`: the elements of their types
 * `looks.js`: the looks they set
+* `layers.js`: what they draw behind the plan, and the area the plan covers with it
 * `layout.js`: ELK, the places of new nodes, fitting the plan into the view
 * `theme.js`: the colors, fonts and icons of the page
 * `text.js`: measures text
@@ -100,7 +103,7 @@ For a plan:
 * `paint.js`: draws texts and paths into a canvas
 * `renderer.js`: makes Cytoscape draw them with each node
 * `style.js`: the style of what Cytoscape draws itself
-* `image.js`: the picture of the whole plan to download
+* `image.js`: the picture of the whole plan to download, with the layers behind it
 * `parts.js`: which part of an element is at a point, like the button of a header
 * `menu.js`: the menu of the right mouse button
 * `tip.js`: the tooltip of what the mouse rests on

@@ -9,6 +9,8 @@ interface TopologyExtension {
     type(name: string, type: TopologyElementType): void;
     /** Adds a shape. The name is the one of ExtensionHook::shapes(), without the module. */
     shape(name: string, shape: TopologyShape): void;
+    /** Adds something behind the plan. It is painted for each plan, so look at the content first. */
+    layer(layer: TopologyLayer): void;
     /** Before a plan is drawn, each time: the items can be changed */
     on(name: 'data', hook: (items: TopologyItem[], plan: { id: string, name: string, edit: boolean }) => void): void;
     /** After a plan was drawn. cy is the drawing of Cytoscape, which is not part of this interface. */
@@ -132,6 +134,37 @@ interface TopologyShape {
      * label. From 0 0 to the size. color: the color of the outline, that of the state.
      */
     paint?(ctx: CanvasRenderingContext2D, width: number, height: number, tools: TopologyTools, color: string): void;
+}
+
+/** A rectangle in the plan. x and y: its top left corner. An element is about 170 wide. */
+interface TopologyBox {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+
+/** What a layer is painted for: the plan on the page, or its picture */
+interface TopologyView {
+    /** What the extension gave Item::content() of the plan on the server, empty without it */
+    readonly content: Record<string, unknown>;
+    /** The box around all items, null if the plan has none */
+    readonly items: TopologyBox | null;
+    /** What can be seen now. For the picture of the plan it is all of it. */
+    readonly visible: TopologyBox;
+    /**
+     * Paints the plan again, for example when an image has loaded. It is the same function as long as the plan is not
+     * loaded again, and does nothing after that. The picture of the plan is painted only once.
+     */
+    readonly redraw: () => void;
+}
+
+/** Something behind the whole plan, like a floor plan. It moves and zooms with the plan, the mouse goes through it. */
+interface TopologyLayer {
+    /** What has to be visible when the whole plan is shown, besides the items. Without it only they count. */
+    area?(content: TopologyView['content']): TopologyBox | null | undefined;
+    /** Paints the layer in the coordinates of the plan, each time the plan is drawn. So it has to be fast. */
+    paint(ctx: CanvasRenderingContext2D, view: TopologyView, tools: TopologyTools): void;
 }
 
 /** An item of a plan as the server sends it, see the classes in library/Topology/Graph */

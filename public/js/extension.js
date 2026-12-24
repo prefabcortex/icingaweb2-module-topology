@@ -25,6 +25,9 @@ define(["./shapes"], function (SHAPES) {
     /** @type {Map<string, TopologyElementType>} */
     const types = new Map();
 
+    /** @type {{module: string, layer: TopologyLayer}[]} */
+    const layers = [];
+
     /** @type {Record<HookName, ((...args: any[]) => unknown)[]>} */
     const hooks = { data: [], drawn: [], click: [], button: [], change: [] };
 
@@ -130,6 +133,13 @@ define(["./shapes"], function (SHAPES) {
                 };
                 SHAPES[full] = added;
             },
+            layer(layer) {
+                if (typeof layer?.paint !== 'function') {
+                    throw new TypeError('A layer needs paint()');
+                }
+
+                layers.push({ module, layer });
+            },
             on(name, hook) {
                 if (! (name in hooks) || typeof hook !== 'function') {
                     throw new TypeError(`"${name}" is nothing to hook into`);
@@ -183,5 +193,5 @@ define(["./shapes"], function (SHAPES) {
         return types.get(name ?? '');
     }
 
-    return { VERSION, load, run, type, attempt };
+    return { VERSION, load, run, type, layers, attempt };
 });

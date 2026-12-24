@@ -15,6 +15,7 @@ a script. Many extensions need only the first.
 | In its script | |
 | --- | --- |
 | [Drawing a type](#drawing-a-type) and [a shape](#drawing-a-shape) | On a canvas, with [tools](#tools) that know the theme |
+| [Layers](#layers) | Something behind the whole plan, like a floor plan or colored zones |
 | [Following the plan](#following-the-plan) | Moves the view, and hears when a button is switched or a state changes |
 | [Other hooks](#other-hooks) | Before a plan is drawn, after it, and when an item is clicked |
 
@@ -409,6 +410,7 @@ They are sent with the scripts of the plan, minified by Icinga Web, only on page
 | `version` | The version of the interface, now 1 |
 | `type(name, type)` | Says how a [type](#drawing-a-type) is drawn |
 | `shape(name, shape)` | Says how a [shape](#drawing-a-shape) is drawn |
+| `layer(layer)` | Adds a [layer](#layers) behind the plan |
 | `on('button', (name, on, plan) => …)` | A [button](#following-the-plan) of the extension was switched |
 | `on('change', (changes, plan, added) => …)` | Items of the plan [changed or are new](#following-the-plan) |
 | `on('data', (items, plan) => …)` | Before a plan is drawn, see [other hooks](#other-hooks) |
@@ -481,6 +483,50 @@ paint(ctx, width, height, tools, color) {      // color: that of the border, so 
     tools.arc(ctx, width / 2, height / 2, 8, 0, Math.PI, { color, width: 2 });
 }
 ```
+
+### Layers
+
+A layer is behind the whole plan, like a floor plan. It moves and zooms with the plan and the mouse goes through it. It
+is there in the edit mode, in a dashlet and in the image to download too.
+
+```js
+topology.layer({
+    area: ({ zone }) => zone,                              // { x, y, w, h }, shown with the whole plan
+    paint(ctx, view, tools) {
+        const { zone } = view.content;                     // empty for a plan without it
+        if (zone) {
+            ctx.fillStyle = tools.color('blue');
+            ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
+        }
+    }
+});
+```
+
+It paints in the coordinates of the plan, where an element is about 170 wide. A script has no plan of its own: the
+layer is painted for each plan that is shown. The view has what it needs to know of it:
+
+| | |
+| --- | --- |
+| `content` | What this extension gave the plan on the server, see [below](#following-the-plan) |
+| `items` | The box around all items as `{ x, y, w, h }`, null if the plan has none |
+| `visible` | What can be seen now, for the image to download all of it |
+| `redraw()` | Paints the plan again, for example when an image has loaded |
+
+`paint()` is called each time the plan is drawn, also for each step while it is moved. So load an image once and keep
+it. Until it has loaded, paint nothing:
+
+```js
+if (! image.complete) {
+    image.addEventListener('load', view.redraw);           // the same function each time, so it is added once
+}
+```
+
+`area()` is what has to be visible besides the items when the whole plan is shown, and what the image to download has.
+Without it only the items count. It gets the content only and has to know the area at once, so let the server say how
+big an image is.
+
+The layout does not know the layers. Where the user puts the items is saved for each direction of the plan. In a
+direction where nothing was moved yet, the plan is laid out by itself.
 
 ### Following the plan
 
@@ -621,6 +667,7 @@ A plan is always shown, also if an extension fails:
 | The extension is disabled or removed | Its settings stay and are ignored. Its elements are plain boxes with the name of the type, its shapes are normal boxes. Enabled again, all is back. |
 | A script fails to load or throws | The others still run. The error is in the console of the browser, once. |
 | `size()` or `paint()` of a type throws | This element is a plain box with its label. |
+| `area()` or `paint()` of a layer throws | The plan is drawn without it. The error is in the console of the browser, once. |
 | A hook of a script throws | The plan and the other hooks go on. The error is in the console of the browser, once. |
 | `outline()` of a shape throws | The element is a normal box. |
 | `paint()` of a shape throws | The element has its outline only. |

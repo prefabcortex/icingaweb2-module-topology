@@ -66,6 +66,14 @@
   }
 };
 
+// What extensions draw behind the plan, see layers.js. Cytoscape puts its canvases over it.
+.topology-layers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 // The copy of the plan a picture is made of, see image.js
 .topology-picture {
   position: absolute;

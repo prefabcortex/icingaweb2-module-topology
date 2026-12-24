@@ -1,4 +1,4 @@
-define(["./style", "./renderer"], function (Style, Renderer) {
+define(["./style", "./renderer", "./layers"], function (Style, Renderer, Layers) {
 
     "use strict";
 
@@ -31,7 +31,7 @@ define(["./style", "./renderer"], function (Style, Renderer) {
     /**
      * The whole plan as a PNG, as it is without the edit mode: nothing marked, no corners. Zoom and place of the
      * view do not matter. A copy of the plan that is not shown is drawn for it, the picture is Cytoscape's own, put
-     * on the background with room around it.
+     * over what the layers of the extensions paint.
      *
      * @param {cytoscape.Core} cy
      * @return {Promise<Blob>}
@@ -56,8 +56,8 @@ define(["./style", "./renderer"], function (Style, Renderer) {
             layout: { name: 'preset', fit: false }
         });
         Renderer.extend(copy, drawing);
-        const { w, h } = copy.elements().boundingBox();
-        const all = { w: w + 2 * MARGIN, h: h + 2 * MARGIN };
+        const { x, y, w, h } = Layers.area(copy) ?? { x: 0, y: 0, w: 0, h: 0 };
+        const all = { x: x - MARGIN, y: y - MARGIN, w: w + 2 * MARGIN, h: h + 2 * MARGIN };
         const pixels = scale(all.w, all.h);
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(all.w * pixels);
@@ -65,12 +65,16 @@ define(["./style", "./renderer"], function (Style, Renderer) {
         const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
         context.fillStyle = drawing.theme.color('body');
         context.fillRect(0, 0, canvas.width, canvas.height);
+        context.setTransform(pixels, 0, 0, pixels, -all.x * pixels, -all.y * pixels);
+        Layers.paint(context, copy, all, () => {});
+        context.resetTransform();
+        const { x1, y1 } = copy.elements().boundingBox();
         const done = copy.png({ output: 'blob-promise', full: true, scale: pixels });
         copy.destroy();
         holder.remove();
 
         return done.then(createImageBitmap).then(image => new Promise((resolve, reject) => {
-            context.drawImage(image, Math.round(MARGIN * pixels), Math.round(MARGIN * pixels));
+            context.drawImage(image, Math.round((x1 - all.x) * pixels), Math.round((y1 - all.y) * pixels));
             canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('No picture'))), 'image/png');
         }));
     }

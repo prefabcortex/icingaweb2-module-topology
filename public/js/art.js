@@ -15,7 +15,8 @@
 /**
  * What the drawing of a plan needs. arts: by id, what does not change with the size of its element.
  *
- * @typedef {{theme: Theme, ruler: Ruler, arts: Map<string, Art>, edit: boolean}} Drawing
+ * @typedef {{theme: Theme, ruler: Ruler, arts: Map<string, Art>, edit: boolean,
+ *     contents: Object<string, Record<string, unknown>>}} Drawing
  */
 
 define([

@@ -10,10 +10,11 @@
  */
 
 define([
-    "./elements", "./layout", "./style", "./theme", "./text", "./art", "./looks", "./renderer", "./image", "./collapse",
-    "./pointer", "./shown", "./extension", "./typed"
+    "./elements", "./layout", "./style", "./theme", "./text", "./art", "./looks", "./renderer", "./layers", "./image",
+    "./collapse", "./pointer", "./shown", "./extension", "./typed"
 ], function (
-    Elements, Layout, Style, Theme, Text, Art, Looks, Renderer, Image, Collapse, Pointer, Shown, Extension, Typed
+    Elements, Layout, Style, Theme, Text, Art, Looks, Renderer, Layers, Image, Collapse, Pointer, Shown, Extension,
+    Typed
 ) {
 
     "use strict";
@@ -202,7 +203,10 @@ define([
             const elements = Elements.corners(Elements.collapse(all, collapsed), known);
             Looks.apply(elements, theme);
             /** @type {Drawing} */
-            const drawing = { theme, ruler: Text.ruler(theme), arts: new Map(), edit: Boolean(edit) };
+            const drawing = {
+                theme, ruler: Text.ruler(theme), arts: new Map(), edit: Boolean(edit),
+                contents: JSON.parse(container.dataset.contents ?? '{}')
+            };
             /** @type {Item[]} */
             const drawn = elements.filter((/** @type {Item} */ { data, classes }) => ! data.source
                 && classes !== 'corner');
@@ -225,7 +229,9 @@ define([
             this.plans.set(container, cy);
             // Elements move in the edit mode only, groups and tiles by their header, see editor.js
             (edit ? cy.nodes('.group, .tile') : cy.nodes()).ungrabify().panify();
-            if (! Renderer.extend(cy, drawing)) {
+            if (Renderer.extend(cy, drawing)) {
+                Layers.extend(cy);
+            } else {
                 this.icinga.logger.error('Topology: Cytoscape has no drawNode() to extend, see renderer.js');
                 this.icinga.loader.createNotice('error', container.dataset.undrawn ?? '');
             }

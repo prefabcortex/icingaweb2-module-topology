@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const {
   element, group, connection, draw, frame, labelBox, prims, colors, picture, position, sent, loaded, centre, drag, marked,
-  node, planColor
+  node, planColor, rendered
 } = require('./plan');
 
 // What the script of an extension can do, see extension.js and test/js/extension/sample.js
@@ -702,4 +702,100 @@ test('fifty elements of a type are drawn', async ({ page }) => {
 
   expect(await page.evaluate(() => cy.nodes('.typed').length)).toBe(50);
   expect(await page.evaluate(() => new Set(window.sample.painted.map(({ id }) => id)).size)).toBe(50);
+});
+
+// A red box behind the plan, see the layer in sample.js
+const red = { sample: { box: { x: -100, y: -100, w: 1000, h: 400 }, color: '#ff0000' } };
+// The color behind the plan at a point of the plan, null where nothing is painted
+const behind = (page, x, y) => page.evaluate(([x, y]) => {
+  const canvas = cy.container().querySelector('.topology-layers');
+  const ratio = canvas.width / cy.width();
+  const [r, g, b, alpha] = canvas.getContext('2d').getImageData(
+    Math.round((x * cy.zoom() + cy.pan().x) * ratio), Math.round((y * cy.zoom() + cy.pan().y) * ratio), 1, 1
+  ).data;
+
+  return alpha ? [r, g, b] : null;
+}, [x, y]);
+
+test('a layer is behind the plan and moves and zooms with it', async ({ page }) => {
+  await draw(page, [host(1, 'up')], { positions: { 'element:1': at(0, 0) }, contents: red });
+  const corners = async () => [await behind(page, -98, -98), await behind(page, 898, 298), await behind(page, 903, 298)];
+  expect(await corners()).toEqual([[255, 0, 0], [255, 0, 0], null]);
+
+  await page.evaluate(() => {
+    cy.zoom(0.5);
+    cy.pan({ x: 200, y: 150 });
+  });
+  await rendered(page);
+  expect(await corners()).toEqual([[255, 0, 0], [255, 0, 0], null]);
+  expect(await page.evaluate(() => window.sample.view.visible)).toEqual({ x: -400, y: -300, w: 2000, h: 1400 });
+});
+
+test('the whole plan is shown with the area a layer asks for', async ({ page }) => {
+  await draw(page, [host(1, 'up')], { positions: { 'element:1': at(0, 0) }, contents: red });
+  const { visible, items } = await sample(page, 'view');
+
+  expect(items.w).toBeLessThan(300);
+  expect(visible.x).toBeLessThanOrEqual(-100);
+  expect(visible.x + visible.w).toBeGreaterThanOrEqual(900);
+});
+
+test('a layer is in the picture of the plan, also where no item is', async ({ page }) => {
+  await draw(page, [host(1, 'up')], { positions: { 'element:1': at(0, 0) }, contents: red });
+  const { width, height } = await picture(page);
+  // 1000 x 400 and the margin of 20, twice as big
+  expect([width, height]).toEqual([2080, 880]);
+
+  const corner = await page.evaluate(async () => {
+    const image = await createImageBitmap(await require('topology/image').picture(cy));
+    const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+    context.drawImage(image, 0, 0);
+
+    return [...context.getImageData(image.width - 45, image.height - 45, 1, 1).data];
+  });
+  expect(corner).toEqual([255, 0, 0, 255]);
+});
+
+test('a plan without items has a picture of its layer', async ({ page }) => {
+  await draw(page, [], { positions: {}, contents: red, edit: true });
+  const { width, height } = await picture(page);
+
+  expect([width, height]).toEqual([2080, 880]);
+});
+
+test('a layer is there in the edit mode and takes no click', async ({ page }) => {
+  await draw(page, [host(1, 'up')], { positions: { 'element:1': at(0, 0) }, contents: red, edit: true });
+  expect(await behind(page, 890, 290)).toEqual([255, 0, 0]);
+
+  const { x, y } = centre(await frame(page, 'element:1'));
+  await page.mouse.click(x, y);
+  expect(await marked(page)).toEqual(['element:1']);
+  await rightClick(page, await empty(page));
+  await expect(menu(page).first()).toBeVisible();
+});
+
+test('a layer is painted again when its script asks for it, not once the plan is gone', async ({ page }) => {
+  await draw(page, [host(1, 'up')], { contents: red });
+  await page.evaluate(() => {
+    const { view } = window.sample;
+    window.sample.view = null;
+    view.redraw();
+  });
+  await expect.poll(() => page.evaluate(() => window.sample.view !== null)).toBe(true);
+
+  await page.evaluate(() => {
+    const { redraw } = window.sample.view;
+    cy.destroy();
+    redraw();
+  });
+});
+
+test('a layer that throws is reported once, the plan is drawn', async ({ page }) => {
+  const logged = errors(page);
+  await draw(page, [host(1, 'up')], { contents: { sample: { box: { x: 0, y: 0, w: 'wide', h: null } } } });
+  await rendered(page);
+
+  expect((await node(page, 'element:1')).found).toBe(true);
+  expect(await page.evaluate(() => Number.isFinite(cy.zoom()))).toBe(true);
+  expect(logged.filter(text => text.includes('layer of sample'))).toHaveLength(1);
 });

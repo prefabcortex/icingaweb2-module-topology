@@ -81,6 +81,19 @@ define(function () {
             }
         });
 
+        // A red box behind the plan where the content says, it fails without a color
+        topology.layer({
+            area: ({ box }) => box,
+            paint(ctx, view, tools) {
+                const { box, color } = view.content;
+                window.sample.view = view;
+                if (box) {
+                    ctx.fillStyle = tools.color(color.trim());
+                    ctx.fillRect(box.x, box.y, box.w, box.h);
+                }
+            }
+        });
+
         topology.on('data', (items, plan) => {
             window.sample.data.push({ plan, ids: items.map(item => item.data.id) });
             for (const item of items.filter(({ data }) => data.label?.title === 'renamed by the hook')) {

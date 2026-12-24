@@ -5,7 +5,7 @@
  * @typedef {{w: number, h: number}} Size
  */
 
-define(["./constants"], function (constants) {
+define(["./constants", "./layers"], function (constants, Layers) {
 
     "use strict";
 
@@ -21,17 +21,18 @@ define(["./constants"], function (constants) {
      */
     function fitted(cy)
     {
-        if (cy.elements().empty()) {
+        const area = Layers.area(cy);
+        if (! area) {
             return { zoom: 1, pan: { x: 0, y: 0 } };
         }
 
         const padding = 40;
-        const box = cy.elements().boundingBox();
-        const zoom = Math.min(1, (cy.width() - 2 * padding) / box.w, (cy.height() - 2 * padding) / box.h);
+        const { x, y, w, h } = area;
+        const zoom = Math.min(1, (cy.width() - 2 * padding) / w, (cy.height() - 2 * padding) / h);
 
         return {
             zoom,
-            pan: { x: (cy.width() - zoom * (box.x1 + box.x2)) / 2, y: (cy.height() - zoom * (box.y1 + box.y2)) / 2 }
+            pan: { x: (cy.width() - zoom * (2 * x + w)) / 2, y: (cy.height() - zoom * (2 * y + h)) / 2 }
         };
     }
 
