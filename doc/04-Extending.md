@@ -9,6 +9,7 @@ a script. Many extensions need only the first.
 | [Fields and settings](#fields-and-settings) | Its own fields in the properties of elements, groups, connections and of the plan |
 | [Menu entries](#menu-entries) | Links in the menu of the right mouse button |
 | [Types of elements](#types-of-elements) | New things to put on a plan, like a dial |
+| [Clicks that do something](#clicks-that-do-something) | Elements that do something on the server, like "Check now" |
 | [Shapes](#shapes) | For the normal elements, like a router |
 | [Buttons above the plan](#buttons-above-the-plan) | They switch something on and off, for its script |
 
@@ -93,6 +94,7 @@ The class extends `Icinga\Module\Topology\Hook\V1\ExtensionHook`. All methods ar
 | `settings(array $values, Item $item): array` | Turns the values of its fields into what is stored |
 | `copied(array $settings, array $ids): array` | Fixes the settings of an item of a plan that was copied |
 | `types(): array` | Its [types of elements](#types-of-elements) |
+| `act(Item $item, string $name): void` | Does what a [click](#clicks-that-do-something) on an element of its types does |
 | `shapes(): array` | Its [shapes](#shapes) |
 | `buttons(): array` | Its [buttons](#buttons-above-the-plan) above the plan |
 | `scripts(): array` | Its [scripts](#scripts), files in `public/js` |
@@ -127,6 +129,7 @@ What the extension adds to it:
 | `content($array)` | elements of its types, the plan | [What its script gets](#types-of-elements) |
 | `shows($state, $handled)` | elements of its types | [The state](#types-of-elements) of the element |
 | `opens($url)` | elements of its types | [The page](#types-of-elements) a click opens |
+| `acts($name, $question)` | elements of its types | [What a click does](#clicks-that-do-something) |
 
 ## Values from Icinga DB
 
@@ -374,6 +377,53 @@ A click on a normal element opens its host beside the plan. An element of a type
 $item->opens(Url::fromPath('icingadb/hosts', ['hostgroup.name' => 'webservers']));
 ```
 
+Or the click [does something](#clicks-that-do-something).
+
+## Clicks that do something
+
+A click on an element of a type can do something on the server. `decorate()` offers it, `act()` does it:
+
+```php
+public function decorate(array $items, Readings $readings): void
+{
+    foreach ($items as $item) {
+        if ($item->type === 'coffee-machine' && Auth::getInstance()->hasPermission('coffee/brew')) {
+            $item->acts('brew', $this->translate('Make coffee for everyone?'));
+        }
+    }
+}
+
+public function act(Item $item, string $name): void
+{
+    $this->machine($item->settings['machine'])->brew();
+    Notification::success($this->translate('Coffee is on its way'));
+}
+```
+
+The name is made of lower case letters and digits. The second argument is a question the user has to answer first,
+leave it out for what does no harm. Say in it what really happens and to what: the label on the plan is only what
+someone wrote there.
+
+Whoever built the plan, `act()` runs as the user who clicked. **Offer an action only if this user may do it now**, that
+is the check. The browser sends the id of the element and the name of the action, nothing else. The server then:
+
+* takes only a POST with the CSRF protection of Icinga Web
+* looks up the element and its plan, the user has to be allowed to see the plan. The right to edit it is not needed.
+* reads the settings from the database and calls `decorate()` again as this user. An action that is not offered now is
+  refused, also if the plan showed it when it was loaded, and also in a forged request.
+* calls `act()` of the extension the type belongs to
+
+If one element is about many objects, check each of them in `act()` again. Two users can click at the same time, so
+`act()` should do no harm if it runs twice.
+
+What `act()` tells with `Icinga\Web\Notification` is shown at once, and the plan loads again a second later,
+in the same view. Until then more clicks on the element do nothing. If `act()` throws, the user is told that the
+extension failed. In the edit mode a click marks the element.
+
+All of the element is the button, a click on it does the first action that is offered. If only a part of it is, or it
+has several, the script [says where they are](#drawing-a-type). It does not know what is offered. Give it that with
+`content()`, to draw a button that does nothing paler.
+
 ## Shapes
 
 A shape is one more choice in the field "Shape" of normal elements, like a router. The element keeps all it
@@ -467,6 +517,14 @@ topology.type('dial', {
 `paint()` paints on a canvas, into a box that starts at 0, 0. So it is part of the image to download, and text is never
 HTML: what a user typed cannot run as a script. It is called again when the plan zooms. `size()` is called each time the
 plan is drawn, and while the user sizes the element.
+
+A type whose elements [do something](#clicks-that-do-something) can also say where, in the same box as `paint()`:
+
+```js
+buttons(element, box, tools) {
+    return { brew: { x: 0, y: box.h - 30, w: box.w, h: 30 } };      // by the names of the actions
+}
+```
 
 ### Tools
 
@@ -696,4 +754,6 @@ A plan is always shown, also if an extension fails:
 | A hook of a script throws | The plan and the other hooks go on. The error is in the console of the browser, once. |
 | `outline()` of a shape throws | The element is a normal box. |
 | `paint()` of a shape throws | The element has its outline only. |
+| `act()` throws | The user gets an error message, the plan stays. The error is in the log of Icinga Web. |
+| `buttons()` of a type throws | This element has no button. The error is in the console of the browser, once. |
 | A script registers a type or shape of another module | Not possible, the names get the name of its own module in front. |

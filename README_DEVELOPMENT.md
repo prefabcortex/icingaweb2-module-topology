@@ -108,6 +108,7 @@ For a plan:
 * `menu.js`: the menu of the right mouse button
 * `tip.js`: the tooltip of what the mouse rests on
 * `collapse.js`: collapsing and expanding a group
+* `act.js`: a click on a button of an extension, sent to the server
 * `pointer.js`: the mouse: clicks, double clicks, highlight
 * `shown.js`: the plan as the scripts of extensions see it, and what they hear after each load: switched buttons and
   changed items
@@ -214,6 +215,11 @@ The scripts of extensions get the interface of `public/js/extension.js`. It is d
 The test page loads `test/js/extension/sample.js` as an extension, `test/js/extension.spec.js` tests against it. An
 extension must never be able to break a plan: each call into one goes through `Extension.attempt()` in the browser and
 `Extensions::ask()` on the server.
+
+What a click on an element does on the server goes from `act.js` to `ElementController::actAction()`. It is the only
+action that changes something for users without `topology/edit`. So it takes only an id and a name, and
+`Extensions::act()` asks `decorate()` again before it calls `act()`: never trust more of the browser, and never skip
+that.
 
 ## Translations
 

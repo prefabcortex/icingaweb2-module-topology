@@ -10,7 +10,7 @@ const row = ([name, value, suffix = '']) => ({ name, value, suffix });
 // severity: Icinga's, above 16 is a problem, a handled one is lower than an unhandled one of the same state
 // problems: the states of its host and those an extension gave it that nobody handles, see GraphItem.php
 // look: what an extension wants of it, see Look.php
-// added: what else an extension adds to it, see Item.php: { rows, badges, tips, actions }
+// added: what else an extension adds to it, see Item.php: { rows, badges, tips, actions, acts }
 // type: of an extension, like 'sample-card', with its content, see ElementNode.php. sized: the user can size it,
 // bare: it has no frame, steady: it does not fade
 function element(id, {
@@ -89,7 +89,7 @@ async function draw(page, elements, {
       buttons: JSON.stringify(buttons),
       contents: JSON.stringify(contents),
       scripts: JSON.stringify(scripts),
-      words: JSON.stringify({ down: 'is down', critical: 'is critical', handled: 'is handled', more: '+%d others' })
+      words: JSON.stringify({ refused: 'Refused', down: 'is down', critical: 'is critical', handled: 'is handled', more: '+%d others' })
     });
     container.dataset.elements = JSON.stringify(elements);
     const content = document.querySelector('.content');
@@ -98,7 +98,9 @@ async function draw(page, elements, {
       <button type="button" class="topology-download" data-label="Download image"><i></i></button>
       <button type="button" class="topology-fit" data-label="Show the whole plan"><i></i></button>
     </div>`);
-    if (edit) {
+    if (! edit) {
+      content.insertAdjacentHTML('beforeend', '<form class="topology-act" action="/act"></form>');
+    } else {
       const button = (action, text, more = '') => `<button type="button" class="topology-action" ${more}`
         + ` data-action="${action}" disabled><i></i>${text}</button>`;
       container.dataset.edit = 'edit';

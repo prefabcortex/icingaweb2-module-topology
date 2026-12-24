@@ -61,9 +61,11 @@
     window.loaded = [];
     window.closings = 0;
     window.notices = [];
+    // What the server answers, a test can change it
+    window.answer = { ok: true, json: () => Promise.resolve({ status: 'success', data: null }) };
     window.fetch = (url, { body }) => {
       window.sent.push({ url, fields: Object.fromEntries(body) });
-      return Promise.resolve({ ok: true });
+      return Promise.resolve(window.answer);
     };
     window.icinga = {
       logger: console,
@@ -126,6 +128,7 @@
   <script src="../../public/js/menu.js"></script>
   <script src="../../public/js/tip.js"></script>
   <script src="../../public/js/collapse.js"></script>
+  <script src="../../public/js/act.js"></script>
   <script src="../../public/js/pointer.js"></script>
   <script src="../../public/js/shown.js"></script>
   <script src="../../public/js/topology.js"></script>

@@ -13,8 +13,10 @@ use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Extension\Extensions;
 use Icinga\Module\Topology\Extension\IcingaReadings;
 use Icinga\Module\Topology\Extension\Settings;
+use Icinga\Module\Topology\Forms\ActForm;
 use Icinga\Module\Topology\Forms\LayoutForm;
 use Icinga\Module\Topology\Graph\Graph;
+use Icinga\Module\Topology\Graph\GraphItem;
 use Icinga\Module\Topology\Plan\Plan;
 use Icinga\Module\Topology\Plan\Problems;
 use Icinga\Module\Topology\Plan\States;
@@ -112,6 +114,10 @@ final class IndexController extends Controller
                 $this->translate('The extension %s failed, see the log of Icinga Web'),
                 $module
             ));
+        }
+
+        if (! $edit && array_filter($items, fn(GraphItem $item): bool => $item->isButton()) !== []) {
+            $this->addContent((new ActForm())->setAction(Url::fromPath('topology/element/act')->getAbsoluteUrl()));
         }
 
         $this->addContent(new TopologyPlan(

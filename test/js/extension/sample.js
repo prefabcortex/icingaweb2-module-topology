@@ -81,6 +81,22 @@ define(function () {
             }
         });
 
+        // Two buttons beside each other, the left half goes, the right half stops
+        topology.type('switch', {
+            size: () => ({ width: 100, height: 40 }),
+            paint(ctx, box, element, tools) {
+                ctx.fillStyle = tools.color('blue');
+                ctx.fillRect(0, 0, box.w, box.h);
+            },
+            buttons(element, box) {
+                if (element.content.fail) {
+                    throw new Error('buttons fails');
+                }
+
+                return { go: { ...box, w: 40 }, stop: { ...box, x: 60, w: 40 } };
+            }
+        });
+
         // A red box behind the plan where the content says, it fails without a color
         topology.layer({
             area: ({ box }) => box,

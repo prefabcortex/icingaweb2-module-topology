@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Tests\Extension;
 
+use ArrayObject;
 use Icinga\Module\Topology\Extension\Extensions;
 use Icinga\Module\Topology\Graph\GraphItem;
 use Icinga\Module\Topology\Graph\GroupNode;
@@ -336,6 +337,72 @@ final class ExtensionsTest extends TestCase
         self::assertArrayNotHasKey('url', $items['group:2']->jsonSerialize()['data']);
     }
 
+    public function testAClickDoesOnlyWhatTheExtensionOfTheTypeOffersNow(): void
+    {
+        /** @var ArrayObject<int, string> $done */
+        $done = new ArrayObject();
+        $act = fn(string $module, int $element, string $name, bool $offers = true): bool => Extensions::act(
+            [$module => [$this->button($done, $offers)]],
+            $this->plan(),
+            $this->items(),
+            ['mine' => ['element:3' => ['target' => 'db01']]],
+            $this->readings(),
+            $this->plan()->elements[$element],
+            $name
+        );
+
+        self::assertTrue($act('mine', 3, 'check'));
+        self::assertFalse($act('mine', 3, 'delete'));
+        self::assertFalse($act('mine', 1, 'check'), 'An element of the module itself');
+        self::assertFalse($act('other', 3, 'check'), 'An element of another extension');
+        self::assertFalse($act('mine', 3, 'check', false), 'Offered when the plan was loaded, not now');
+        self::assertSame(['check {"target":"db01"}'], $done->getArrayCopy());
+    }
+
+    public function testOnlyTheElementsOfAnExtensionAreItsButtons(): void
+    {
+        $items = $this->items();
+        $extensions = ['mine' => [$this->button(new ArrayObject())]];
+        Extensions::decorate($extensions, $this->plan(), $items, [], $this->readings());
+
+        self::assertTrue($items['element:3']->isButton());
+        self::assertSame(
+            [['name' => 'check', 'confirm' => null]],
+            $items['element:3']->jsonSerialize()['data']['acts']
+        );
+        self::assertFalse($items['element:1']->isButton());
+        self::assertFalse($items['group:2']->isButton());
+    }
+
+    public function testAnExtensionThatFailsToOfferDoesNothingAndOneThatFailsToActIsHeard(): void
+    {
+        $act = fn(ExtensionHook $extension): bool => Extensions::act(
+            ['mine' => [$extension]],
+            $this->plan(),
+            $this->items(),
+            [],
+            $this->readings(),
+            $this->plan()->elements[3],
+            'check'
+        );
+        $fails = new class extends ExtensionHook {
+            /**
+             * @param list<Item> $items
+             */
+            public function decorate(array $items, Readings $readings): void
+            {
+                $items[3]->acts('check');
+
+                throw new RuntimeException('Broken');
+            }
+        };
+
+        self::assertFalse($act($fails));
+
+        $this->expectException(RuntimeException::class);
+        $act($this->button(new ArrayObject(), fails: true));
+    }
+
     public function testTheTypesAndShapesOfTheExtensionsAreNamedAfterTheirModule(): void
     {
         $notes = new class extends ExtensionHook {
@@ -441,6 +508,45 @@ final class ExtensionsTest extends TestCase
             [[], [], [], []],
             [$extension->types(), $extension->shapes(), $extension->buttons(), $extension->scripts()]
         );
+    }
+
+    /**
+     * An extension that offers the action "check" on all items
+     *
+     * @param ArrayObject<int, string> $done Gets what it did, with the settings it got
+     */
+    private function button(ArrayObject $done, bool $offers = true, bool $fails = false): ExtensionHook
+    {
+        return new class ($done, $offers, $fails) extends ExtensionHook {
+            /**
+             * @param ArrayObject<int, string> $done
+             */
+            public function __construct(
+                private readonly ArrayObject $done,
+                private readonly bool $offers,
+                private readonly bool $fails
+            ) {
+            }
+
+            /**
+             * @param list<Item> $items
+             */
+            public function decorate(array $items, Readings $readings): void
+            {
+                foreach ($this->offers ? $items : [] as $item) {
+                    $item->acts('check');
+                }
+            }
+
+            public function act(Item $item, string $name): void
+            {
+                if ($this->fails) {
+                    throw new RuntimeException('Broken');
+                }
+
+                $this->done->append($name . ' ' . json_encode($item->settings));
+            }
+        };
     }
 
     /**

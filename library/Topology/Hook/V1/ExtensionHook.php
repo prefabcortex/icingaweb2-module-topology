@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Hook\V1;
 
+use Icinga\Web\Notification;
+
 /**
  * What another module can add to the plans. It provides this hook as "Topology/V1/Extension", see doc/04-Extending.md.
  *
@@ -28,6 +30,19 @@ abstract class ExtensionHook
      * @param list<Item> $items The plan itself, then all its groups, elements and connections
      */
     public function decorate(array $items, Readings $readings): void
+    {
+    }
+
+    /**
+     * Does what a click on an element of one of its types does, see {@see Item::acts()}. Called as the user who
+     * clicked, and only if {@see decorate()} offers it to this user at this moment. The item and its settings are read
+     * from the database. Tell the user what happened with Notification.
+     *
+     * @see Notification
+     *
+     * @param string $name As given to {@see Item::acts()}
+     */
+    public function act(Item $item, string $name): void
     {
     }
 

@@ -45,6 +45,9 @@ abstract class GraphItem implements JsonSerializable
     /** The page an extension lets a click on an element of its type open */
     private ?string $opens = null;
 
+    /** @var list<array{name: string, confirm: ?string}> What a click on an element of a type of an extension does */
+    private array $acts = [];
+
     /**
      * @param array<string, mixed> $data
      */
@@ -87,13 +90,22 @@ abstract class GraphItem implements JsonSerializable
     }
 
     /**
+     * Whether a click on it does something on the server
+     */
+    public function isButton(): bool
+    {
+        return $this->acts !== [];
+    }
+
+    /**
      * Takes what an extension adds to it. Of two that set the same look, the later one wins.
      *
      * @see Extensions::decorate()
      *
      * @param array{rows: list<array{name: string, value: string}>, badges: list<array{text: string, color: string}>,
      *     tips: list<array{name: string, value: string}>, actions: list<Action>, content: ?array<string, mixed>,
-     *     shown?: ?array{state: string, handled: bool}, opens?: ?string} $added
+     *     shown?: ?array{state: string, handled: bool}, opens?: ?string,
+     *     acts?: list<array{name: string, confirm: ?string}>} $added
      */
     public function add(Look $look, array $added): void
     {
@@ -105,6 +117,7 @@ abstract class GraphItem implements JsonSerializable
         $this->content = $added['content'] ?? $this->content;
         $this->shown = $added['shown'] ?? $this->shown;
         $this->opens = $added['opens'] ?? $this->opens;
+        $this->acts = [...$this->acts, ...$added['acts'] ?? []];
     }
 
     /**
@@ -144,6 +157,7 @@ abstract class GraphItem implements JsonSerializable
             'badges'  => $this->badges === [] ? null : $this->badges,
             'tips'    => $this->tips === [] ? null : $this->tips,
             'actions' => $this->actions === [] ? null : $this->actions,
+            'acts'    => $this->acts === [] ? null : $this->acts,
             'problem'  => null,
             'problems' => $problems === [] ? null : $problems,
             // An object for the scripts, also if empty

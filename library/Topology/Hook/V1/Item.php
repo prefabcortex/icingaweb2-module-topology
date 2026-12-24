@@ -57,6 +57,9 @@ final class Item
 
     private ?string $opens = null;
 
+    /** @var array<string, array{name: string, confirm: ?string}> */
+    private array $acts = [];
+
     /**
      * @param array<string, mixed> $settings What the extension has stored for it, see {@see ExtensionHook::settings()}
      * @param ?string $state The state that colors it, like "up", "critical" or "pending". None in the properties,
@@ -182,6 +185,26 @@ final class Item
     }
 
     /**
+     * What a click on an element of a type of the extension does, see {@see ExtensionHook::act()}. Offer only what the
+     * user may do now: this is asked again at the click, and what is not offered then is refused. Without this the
+     * element is no button. Ignored for anything else.
+     *
+     * @param string $name Lower case letters and digits. With several, the script says where each is.
+     * @param ?string $confirm A question the user has to answer first. Say what happens: the label is only what someone
+     *     wrote on the plan.
+     */
+    public function acts(string $name, ?string $confirm = null): static
+    {
+        if (preg_match('/^[a-z0-9]{1,30}$/', $name) !== 1) {
+            throw new InvalidArgumentException("\"$name\" is not made of lower case letters and digits");
+        }
+
+        $this->acts[$name] = ['name' => $name, 'confirm' => $confirm];
+
+        return $this;
+    }
+
+    /**
      * Its name in the plan, like "element:3"
      */
     public function key(): string
@@ -196,7 +219,8 @@ final class Item
      *
      * @return array{rows: list<array{name: string, value: string}>, badges: list<array{text: string, color: string}>,
      *     tips: list<array{name: string, value: string}>, actions: list<Action>, content: ?array<string, mixed>,
-     *     shown: ?array{state: string, handled: bool}, opens: ?string}
+     *     shown: ?array{state: string, handled: bool}, opens: ?string,
+     *     acts: list<array{name: string, confirm: ?string}>}
      */
     public function added(): array
     {
@@ -207,7 +231,8 @@ final class Item
             'actions' => $this->actions,
             'content' => $this->content,
             'shown'   => $this->shown,
-            'opens'   => $this->opens
+            'opens'   => $this->opens,
+            'acts'    => array_values($this->acts)
         ];
     }
 }

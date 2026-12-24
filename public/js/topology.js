@@ -3,7 +3,7 @@
  *
  * @typedef {Object<string, string|number|undefined>} Fields
  * @typedef {{icinga: IcingaApp, plans: Map<HTMLElement, cytoscape.Core>, shown: Map<HTMLElement, Shown>, editor: ?EditMode,
- *     hovered: ?string, resting: ?Resting, before: ?Before, drawn: (element: Element) => ?cytoscape.Core, forget: () => void,
+ *     acting: Set<string>, hovered: ?string, resting: ?Resting, before: ?Before, drawn: (element: Element) => ?cytoscape.Core, forget: () => void,
  *     show: (container: HTMLElement, url: URL) => void,
  *     submit: (container: HTMLElement, form: HTMLFormElement, fields: Fields, save: () => void, url?: URL) => void,
  *     send: (container: HTMLElement, form: HTMLFormElement, fields: Fields) => Promise<void>}} TopologyApp
@@ -46,6 +46,9 @@ define([
             // The id of what the mouse is on, it stays when Icinga reloads the plan
             /** @type {?string} */
             this.hovered = null;
+            // The ids of the elements whose click the server works on, see Act.run()
+            /** @type {Set<string>} */
+            this.acting = new Set();
             // What has a tooltip, or gets one in a moment, see Tip.watch()
             /** @type {?Resting} */
             this.resting = null;

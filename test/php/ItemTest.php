@@ -48,7 +48,7 @@ final class ItemTest extends TestCase
         self::assertSame('plan:4', $item->key());
         self::assertSame(
             ['rows' => [], 'badges' => [], 'tips' => [], 'actions' => [], 'content' => null, 'shown' => null,
-                'opens' => null],
+                'opens' => null, 'acts' => []],
             $item->added()
         );
         self::assertTrue($item->look()->isEmpty());
@@ -64,6 +64,16 @@ final class ItemTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $item->shows('broken');
+    }
+
+    public function testAnActionOfAClickHasAnIdentifierAndOffersItOnce(): void
+    {
+        $item = (new Item(Kind::Element, 1, 'Check', type: 'sample-card'))->acts('check')->acts('check', 'Sure?');
+
+        self::assertSame([['name' => 'check', 'confirm' => 'Sure?']], $item->added()['acts']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $item->acts('Check now');
     }
 
     public function testRowsBadgesAndTipsAreKeptInOrderUpToTheirMost(): void

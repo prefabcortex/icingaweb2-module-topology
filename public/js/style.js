@@ -143,6 +143,10 @@ define(["./constants", "./shapes", "./art", "./looks"], function (constants, SHA
                 'opacity': 0.15
             } },
             ...Looks.faded(),
+            // Clicked, until the plan loads again, see Act.run()
+            { selector: '.acting', style: {
+                'opacity': 0.5
+            } },
             { selector: 'node, edge', style: {
                 'transition-property': 'opacity',
                 'transition-duration': 150

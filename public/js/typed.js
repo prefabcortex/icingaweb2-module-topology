@@ -114,6 +114,18 @@ define(["./constants", "./extension", "./tools", "./label"], function (constants
             });
         }
 
+        // Where a click does something on the server, all of it if the script does not say, see act.js
+        const box = { x: 0, y: 0, w: width, h: height };
+        const places = type.buttons && ! failed
+            ? Extension.attempt(name, () => type.buttons?.(element, box, tools)) ?? {}
+            : null;
+        for (const { name: act } of data.acts ?? []) {
+            const place = places ? places[act] : box;
+            if (place) {
+                art.boxes['act:' + act] = { ...place, x: place.x - width / 2, y: place.y - height / 2 };
+            }
+        }
+
         Object.assign(data, { width, height });
 
         return art;

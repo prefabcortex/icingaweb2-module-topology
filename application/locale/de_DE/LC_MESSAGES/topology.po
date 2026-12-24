@@ -23,16 +23,23 @@ msgstr "Verbindung"
 msgid "Element"
 msgstr "Element"
 
-#: application/controllers/GroupController.php
-msgctxt "noun"
-msgid "Group"
-msgstr "Gruppe"
+#: application/controllers/ElementController.php
+#: application/controllers/PictureController.php
+#: library/Topology/Access/ChecksAccess.php
+msgid "Not found"
+msgstr "Nicht gefunden"
 
+#: application/controllers/ElementController.php
 #: application/controllers/IndexController.php
 #: library/Topology/Extension/Sections.php
 #, php-format
 msgid "The extension %s failed, see the log of Icinga Web"
 msgstr "Die Erweiterung %s ist fehlgeschlagen, siehe Log von Icinga Web"
+
+#: application/controllers/GroupController.php
+msgctxt "noun"
+msgid "Group"
+msgstr "Gruppe"
 
 #: application/controllers/IndexController.php configuration.php
 #: library/Topology/ProvidedHook/DbMigration.php
@@ -43,11 +50,6 @@ msgstr "Topologie"
 #: library/Topology/Access/ChecksAccess.php
 msgid "Unknown plan"
 msgstr "Unbekannter Plan"
-
-#: application/controllers/PictureController.php
-#: library/Topology/Access/ChecksAccess.php
-msgid "Not found"
-msgstr "Nicht gefunden"
 
 #: application/controllers/PlanController.php application/forms/PlanForm.php
 #: library/Topology/Widget/PlanActions.php
@@ -731,6 +733,11 @@ msgstr ""
 #, php-format
 msgid "+%d more"
 msgstr "+%d weitere"
+
+#: library/Topology/Widget/TopologyPlan.php
+msgid "That did not work. The plan may have changed since it was loaded."
+msgstr ""
+"Das hat nicht geklappt. Der Plan hat sich vielleicht seit dem Laden geändert."
 
 #: library/Topology/Widget/TopologyPlan.php
 msgid "The change was not saved"

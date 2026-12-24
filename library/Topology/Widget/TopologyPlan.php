@@ -106,7 +106,8 @@ final class TopologyPlan extends BaseHtmlElement
             ...$words,
             'unreachable' => $this->translate('unreachable'),
             'handled'     => $this->translate('handled'),
-            'more'        => $this->translate('+%d more')
+            'more'        => $this->translate('+%d more'),
+            'refused'     => $this->translate('That did not work. The plan may have changed since it was loaded.')
         ];
     }
 

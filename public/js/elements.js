@@ -4,17 +4,18 @@
  * type, content, sized, bare, steady: of an element of a type of an extension, see ElementNode.php.
  * problems: the states of its host, its service and those an extension gave it that are a problem nobody handles.
  * tip: what its tooltip says about its host or service, see Tip.php.
- * rows, badges, tips, actions: what the extensions add, see Item.php.
+ * rows, badges, tips, actions, acts: what the extensions add, see Item.php.
  * expand: the room around its frame that is drawn on, as top, right, bottom and left.
  * size: of an element the user sized, see Typed.prepare().
  * inside: what is in a collapsed group, for its tooltip.
  *
  * @typedef {{label: string, url: string, icon?: string}} ActionData
+ * @typedef {{name: string, confirm: ?string}} ActData
  * @typedef {{id: string, parent?: string, source?: string, target?: string, label?: LabelData, above?: AboveData,
  *     state?: string, severity?: number, handled?: true, problems?: string[], tip?: TipData, url?: string,
  *     services?: Object<string, number>, type?: string, content?: Object<string, unknown>, sized?: true, bare?: true,
  *     steady?: true, rows?: {name: string, value: string}[], badges?: {text: string, color: string}[],
- *     tips?: {name: string, value: string}[], actions?: ActionData[], look?: LookData,
+ *     tips?: {name: string, value: string}[], actions?: ActionData[], acts?: ActData[], look?: LookData,
  *     lookOpacity?: number, lookFaded?: number, lookLine?: string, lookStroke?: string,
  *     lookLineColor?: string, lookLineWidth?: number, lookBackground?: string,
  *     lookPulse?: number, lookFlow?: number, minWidth?: number, aboveHeight?: number, width?: number,

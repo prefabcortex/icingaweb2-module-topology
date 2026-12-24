@@ -21,7 +21,9 @@ interface IcingaApp {
     history: { pushCurrentState(): void };
     loader: {
         requests: Record<string, { autosubmit?: boolean, state(): string, always(run: () => void): unknown } | undefined>,
-        loadUrl(url: string, target: JQuery): unknown,
+        loadUrl(
+            url: string, target: JQuery, data?: unknown, method?: string, action?: string, autorefresh?: boolean
+        ): unknown,
         createNotice(severity: string, message: string): void,
         getLinkTargetFor(element: JQuery): JQuery
     };

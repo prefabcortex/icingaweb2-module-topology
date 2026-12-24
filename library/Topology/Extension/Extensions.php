@@ -15,6 +15,7 @@ use Icinga\Module\Topology\Hook\V1\ExtensionHook;
 use Icinga\Module\Topology\Hook\V1\Item;
 use Icinga\Module\Topology\Hook\V1\Kind;
 use Icinga\Module\Topology\Hook\V1\Readings;
+use Icinga\Module\Topology\Plan\Element;
 use Icinga\Module\Topology\Plan\Plan;
 use Icinga\Module\Topology\Tests\Extension\ExtensionsTest;
 use Throwable;
@@ -235,12 +236,57 @@ final class Extensions
                     ...$added,
                     'content' => $own ? $added['content'] : null,
                     'shown'   => $own ? $added['shown'] : null,
-                    'opens'   => $own ? $added['opens'] : null
+                    'opens'   => $own ? $added['opens'] : null,
+                    'acts'    => $own ? $added['acts'] : []
                 ]);
             }
         }
 
         return ['failed' => $failed, 'actions' => $actions, 'contents' => $contents];
+    }
+
+    /**
+     * Does what the user clicked on an element, if the extension of its type offers it to this user now. What the
+     * extension throws while doing it is left to the caller.
+     *
+     * @param array<string, list<ExtensionHook>> $extensions By the name of their module
+     * @param array<string, GraphItem> $items By their names in the plan
+     * @param array<string, array<string, array<string, mixed>>> $settings See {@see Settings::ofPlan()}
+     * @param string $name See {@see Item::acts()}
+     *
+     * @return bool Whether it was offered
+     */
+    public static function act(
+        array $extensions,
+        Plan $plan,
+        array $items,
+        array $settings,
+        Readings $readings,
+        Element $element,
+        string $name
+    ): bool {
+        $module = explode('-', (string) $element->type)[0];
+        foreach ($extensions[$module] ?? [] as $hook) {
+            $seen = self::items($plan, $items, $settings[$module] ?? []);
+            $decorated = self::ask($module, function () use ($hook, $seen, $readings): bool {
+                $hook->decorate($seen, $readings);
+
+                return true;
+            });
+            // What it offered before it failed does not count
+            foreach ($decorated === true ? $seen : [] as $item) {
+                if (
+                    $item->kind === Kind::Element && $item->id === $element->id
+                    && in_array($name, array_column($item->added()['acts'], 'name'), true)
+                ) {
+                    $hook->act($item, $name);
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

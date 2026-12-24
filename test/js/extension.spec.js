@@ -398,6 +398,105 @@ test('a hook that throws does not stop the plan', async ({ page }) => {
   expect(logged.filter(text => text.includes('hook data'))).toHaveLength(1);
 });
 
+const half = async (page, part) => {
+  const { left, top, width, height } = await frame(page, 'element:1');
+
+  return at(left + width * part, top + height / 2);
+};
+const click = async (page, point) => {
+  await page.mouse.click(point.x, point.y);
+  // Cytoscape waits whether it is a double click
+  await page.waitForTimeout(400);
+};
+const go = { name: 'go', confirm: null };
+const stop = { name: 'stop', confirm: 'Really stop?' };
+const button = (type, acts, more = {}) => card(1, { type, added: { acts }, ...more });
+
+test('a click on an element that is a button is sent, its answer is shown and the plan loads again', async ({ page }) => {
+  await draw(page, [button('sample-card', [go])]);
+  await page.evaluate(() => {
+    window.answer.json = () => Promise.resolve({ data: [{ type: 'success', message: 'Done' }] });
+  });
+  const zoom = await page.evaluate(() => cy.zoom());
+  await click(page, await half(page, 0.5));
+
+  expect(await sent(page, '/act')).toEqual([{ element: '1', action: 'go' }]);
+  expect(await page.evaluate(() => window.notices)).toEqual(['Done']);
+  await expect.poll(() => loaded(page)).toEqual(['/topology?plan=1']);
+  expect(await page.evaluate(() => cy.zoom())).toBe(zoom);
+});
+
+test('each button of an element is where its script says, beside them a click zooms', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept());
+  await draw(page, [button('sample-switch', [go, stop])]);
+  await click(page, await half(page, 0.5));
+  expect(await sent(page, '/act')).toEqual([]);
+
+  // The click has zoomed to it
+  await click(page, await half(page, 0.8));
+  expect(await sent(page, '/act')).toEqual([{ element: '1', action: 'stop' }]);
+});
+
+test('a button asks first if the server says so, and sends nothing without a yes', async ({ page }) => {
+  const asked = [];
+  page.on('dialog', dialog => {
+    asked.push(dialog.message());
+
+    return dialog.dismiss();
+  });
+  await draw(page, [button('sample-card', [stop])]);
+  await click(page, await half(page, 0.5));
+
+  expect(asked).toEqual(['Really stop?']);
+  expect(await sent(page, '/act')).toEqual([]);
+});
+
+test('quick clicks on a button are sent once, until the plan has loaded again', async ({ page }) => {
+  await draw(page, [button('sample-card', [go])]);
+  const { x, y } = await half(page, 0.5);
+  await page.mouse.dblclick(x, y);
+  await click(page, at(x, y));
+  expect(await sent(page, '/act')).toHaveLength(1);
+
+  await expect.poll(() => loaded(page)).toHaveLength(1);
+  await click(page, at(x, y));
+  expect(await sent(page, '/act')).toHaveLength(2);
+});
+
+test('what the server refuses is told', async ({ page }) => {
+  await draw(page, [button('sample-card', [go])]);
+  await page.evaluate(() => { window.answer = { ok: false, status: 403 }; });
+  await click(page, await half(page, 0.5));
+
+  expect(await page.evaluate(() => window.notices)).toEqual(['Refused']);
+  await expect.poll(() => loaded(page)).toHaveLength(1);
+});
+
+test('a click does nothing on the server in the edit mode, without an offer or if the script fails', async ({ page }) => {
+  await draw(page, [button('sample-card', [go])], { edit: true });
+  await click(page, await half(page, 0.5));
+  expect(await marked(page)).toEqual(['element:1']);
+  expect(await sent(page, '/act')).toEqual([]);
+
+  for (const item of [button('sample-switch', []), button('sample-switch', [go], { content: { fail: true } })]) {
+    await draw(page, [item]);
+    await click(page, await half(page, 0.2));
+    expect(await sent(page, '/act')).toEqual([]);
+  }
+});
+
+test('the mouse shows a hand on a button only', async ({ page }) => {
+  await draw(page, [button('sample-switch', [go])]);
+  const cursor = async part => {
+    const { x, y } = await half(page, part);
+    await page.mouse.move(x, y);
+
+    return page.evaluate(() => document.querySelector('.topology-plan').style.cursor);
+  };
+
+  expect([await cursor(0.2), await cursor(0.8)]).toEqual(['pointer', '']);
+});
+
 test('a hook hears a click and can take it', async ({ page }) => {
   await draw(page, [element(1, { label: 'mine' }), element(2, { label: 'web01' })], {
     positions: { 'element:1': at(100, 100), 'element:2': at(400, 100) }

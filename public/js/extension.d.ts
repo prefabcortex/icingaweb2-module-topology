@@ -59,6 +59,15 @@ interface TopologyElementType {
         element: TopologyElement,
         tools: TopologyTools
     ): void;
+    /**
+     * Where its buttons are, by the names given to Item::acts() on the server, in the same box as paint(). What has no
+     * place cannot be clicked. Without this method all of the element is the button.
+     */
+    buttons?(
+        element: TopologyElement,
+        box: { x: number, y: number, w: number, h: number },
+        tools: TopologyTools
+    ): Record<string, { x: number, y: number, w: number, h: number }>;
 }
 
 /** How a text is drawn. size: 11 by default. icon: it is a letter of Font Awesome, see TopologyTools.icon(). */

@@ -30,6 +30,16 @@ trait ChecksAccess
     }
 
     /**
+     * The plan with this id, null if there is none or the user may not see it
+     */
+    private function planIfVisible(int $id): ?Plan
+    {
+        $plan = Plan::on(Database::get())->filter(Filter::equal('id', $id))->first();
+
+        return $plan !== null && Access::ofUser()->sees($plan->name) ? $plan : null;
+    }
+
+    /**
      * The plan of the parameter "plan", only for those who may edit it
      *
      * This is the access check of every action that changes a plan, so it is their first line. It ends the request

@@ -1,6 +1,6 @@
 define([
-    "./layout", "./parts", "./collapse", "./menu", "./tip", "./extension"
-], function (Layout, Parts, Collapse, Menu, Tip, Extension) {
+    "./layout", "./parts", "./collapse", "./menu", "./tip", "./extension", "./act"
+], function (Layout, Parts, Collapse, Menu, Tip, Extension, Act) {
 
     "use strict";
 
@@ -137,6 +137,17 @@ define([
         /** @param {cytoscape.EventObject} event */
         const at = event => Parts.at(cy, event.position) ?? event.target;
 
+        // Does what a click there does on the server, see act.js. In the edit mode a click marks.
+        /** @type {(target: any, position: cytoscape.Position) => boolean} */
+        const acted = (target, position) => {
+            const act = edit ? null : Act.at(target, position);
+            if (act) {
+                Act.run(topology, container, target, act);
+            }
+
+            return act !== null;
+        };
+
         // The group whose button is there, or the tile: it expands by any spot
         /** @type {(target: any, position: cytoscape.Position) => ?cytoscape.NodeSingular} */
         const toggled = (target, position) => Parts.at(cy, position, ['button'])
@@ -149,6 +160,10 @@ define([
             // An extension that returns true has done all there is to do
             if (target !== cy && Extension.run('click', { id: target.id(), data: target.data(), edit: Boolean(edit) })
                 .includes(true)) {
+                return;
+            }
+
+            if (acted(target, event.position)) {
                 return;
             }
 
@@ -239,6 +254,11 @@ define([
             }
 
             const target = at(event);
+            // Two quick clicks on a button are one
+            if (acted(target, event.position)) {
+                return;
+            }
+
             if (target === cy || target.isParent()) {
                 Layout.fit(cy);
                 return;
@@ -281,7 +301,7 @@ define([
             const position = event.position;
             const markable = edit && target !== cy && ! target.isParent();
             const cursor = edit && header(position) ? 'move' : '';
-            container.style.cursor = id || markable || toggled(target, position)
+            container.style.cursor = id || markable || toggled(target, position) || (! edit && Act.at(target, position))
                 ? 'pointer'
                 : (edit && Parts.at(cy, position, ['corner']) ? 'nwse-resize' : cursor);
             if (id !== topology.hovered) {
