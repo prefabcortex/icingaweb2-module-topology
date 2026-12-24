@@ -1,2 +1,7 @@
 /vendor/
 /.idea/
+/test/js/node_modules/
+/test/js/plan.css
+/test/js/test-results/
+/test/js/playwright-report/
+/test/lint/node_modules/

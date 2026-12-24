@@ -15,6 +15,19 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: application/controllers/IndexController.php
+msgid "No plans configured."
+msgstr "Keine Pläne konfiguriert."
+
+#: application/controllers/IndexController.php configuration.php
+#: library/Topology/ProvidedHook/DbMigration.php
+msgid "Topology"
+msgstr "Topologie"
+
+#: application/controllers/IndexController.php
+msgid "Unknown plan"
+msgstr "Unbekannter Plan"
+
 #: application/forms/DatabaseConfigForm.php configuration.php
 msgid "Database"
 msgstr "Datenbank"
@@ -35,6 +48,107 @@ msgstr "Änderungen speichern"
 msgid "The SQL database resource with the plans, see resources.ini"
 msgstr "Die SQL-Datenbank-Ressource mit den Plänen, siehe resources.ini"
 
-#: library/Topology/ProvidedHook/DbMigration.php
-msgid "Topology"
-msgstr "Topologie"
+#: library/Topology/Widget/PlanControls.php
+msgid "Angular"
+msgstr "Eckig"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Collapse all groups"
+msgstr "Alle Gruppen einklappen"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Curved"
+msgstr "Geschwungen"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Expand all groups"
+msgstr "Alle Gruppen ausklappen"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Focus problems: fade everything that is fine"
+msgstr "Fokus auf Probleme: alles abblenden, was in Ordnung ist"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Highlight: fade everything but what the mouse is on"
+msgstr "Hervorheben: alles abblenden außer dem, worauf die Maus zeigt"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Left to right"
+msgstr "Von links nach rechts"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Show the whole plan"
+msgstr "Ganzen Plan zeigen"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Show the whole plan, also by double-clicking an empty spot"
+msgstr "Ganzen Plan zeigen, auch per Doppelklick auf eine freie Stelle"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Straight"
+msgstr "Gerade"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Top to bottom"
+msgstr "Von oben nach unten"
+
+#: library/Topology/Widget/PlanControls.php
+msgid ""
+"Worst state: color hosts that are up by their worst service, an unhandled "
+"problem first"
+msgstr ""
+"Schlechtester Zustand: Hosts, die UP sind, in der Farbe ihres schlechtesten "
+"Service, unbehandelte Probleme zuerst"
+
+#: library/Topology/Widget/Setup.php
+msgid "Configuration > Application > Resources"
+msgstr "Konfiguration > Anwendung > Ressourcen"
+
+#: library/Topology/Widget/Setup.php
+msgid "Configuration > Modules > topology > Database"
+msgstr "Konfiguration > Module > topology > Datenbank"
+
+#: library/Topology/Widget/Setup.php
+#, php-format
+msgid "Create an SQL database resource with this database and user in %s."
+msgstr ""
+"In %s eine SQL-Datenbank-Ressource mit dieser Datenbank und diesem Benutzer "
+"anlegen."
+
+#: library/Topology/Widget/Setup.php
+msgid ""
+"Create the database and a user, for example in phpMyAdmin or with the mysql "
+"client. For PostgreSQL, see the documentation of the module."
+msgstr ""
+"Die Datenbank und einen Benutzer anlegen, zum Beispiel in phpMyAdmin oder "
+"mit dem mysql-Client. Für PostgreSQL siehe die Dokumentation des Moduls."
+
+#: library/Topology/Widget/Setup.php
+msgid "Database not configured"
+msgstr "Datenbank nicht konfiguriert"
+
+#: library/Topology/Widget/Setup.php
+#, php-format
+msgid ""
+"Import the file %s of the module into this database, it creates the tables."
+msgstr ""
+"Die Datei %s des Moduls in diese Datenbank importieren, sie legt die "
+"Tabellen an."
+
+#: library/Topology/Widget/Setup.php
+#, php-format
+msgid "Name it \"%s\", or choose another one in %s."
+msgstr "Sie „%s“ nennen oder in %s eine andere wählen."
+
+#: library/Topology/Widget/Setup.php
+#, php-format
+msgid ""
+"The plans are stored in their own database, with the resource \"%s\". It "
+"does not exist yet."
+msgstr ""
+"Die Pläne liegen in einer eigenen Datenbank, mit der Ressource „%s“. Sie "
+"existiert noch nicht."
+
+#: library/Topology/Widget/TopologyPlan.php
+msgid "The plan cannot be drawn, see the log of the browser"
+msgstr "Der Plan kann nicht gezeichnet werden, siehe das Log des Browsers"

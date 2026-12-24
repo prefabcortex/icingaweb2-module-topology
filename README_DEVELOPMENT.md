@@ -13,12 +13,22 @@ on each push (`.github/workflows/ci.yml`), against the Icinga releases in `.gith
 ./rector.sh                 # show what Rector would change
 ./rector.sh --fix           # apply it, then run phpstan and phpcs
 ./phpunit.sh                # unit tests, they never need a database
+./lint.sh                   # JavaScript: ESLint, then TypeScript checks the types in the comments
+./lint.sh --fix             # let ESLint fix what it can, then check again
 ./translation.sh            # update the translations, see below
 ./translation.sh --check    # fail if a translation is missing or outdated
 ./composer.sh audit --locked                 # known vulnerabilities in composer.lock
+./frontend.sh                                # frontend tests of the plan, see below
 ./vendor.sh --audit                          # known vulnerabilities in package-lock.json
 ./vendor.sh --check                          # fail if a library in public/js/vendor differs from its package
 ./composer.sh dump-autoload --optimize --strict-psr --strict-ambiguous --dry-run   # classes where PSR-4 says
+```
+
+Icinga Web minifies the JavaScript with JShrink. It fails on some regex literals, for example right after `=>` or `!`.
+Put such a regex in a constant. An error breaks all JavaScript of Icinga Web, so check after each JS change:
+
+```
+curl -s http://127.0.0.1:47380/js/icinga.min.js | head -c 1   # must be ";", not "<" (PHP error page)
 ```
 
 ## PHP
@@ -33,12 +43,113 @@ on each push (`.github/workflows/ci.yml`), against the Icinga releases in `.gith
 * `library/Topology/Widget`: turns what was loaded into the HTML of the page around the plan
 * `library/Topology/ProvidedHook`: what the module gives Icinga Web, the database migrations
 
+## JavaScript
+
+Each file in `public/js` is a module for Icinga's `define()`, like those of the Icinga PHP Library. Icinga Web names
+them when it serves them, e.g. `label.js` becomes `topology/label`, see `JavaScript::optimizeDefine()`. Write the
+paths of what a file needs in double quotes, Icinga reads them as JSON.
+
+Icinga Web sends only `module.js` with its own scripts to every page. It loads the others when a plan is shown:
+`ScriptController` serves them as `topology/script/plan`. A new file has to be listed there and in
+`test/js/plan.html`.
+
+`./lint.sh` checks them, its rules and packages are in `test/lint`. TypeScript only reads the types in the comments
+(JSDoc), nothing is built, and it is strict: every parameter needs a type, and what may be null has to be checked.
+It checks each file on its own, it does not follow `define()` from one file to another: there the tests in `test/js`
+catch the mistakes. Types used in several files, like `Prim` in `rows.js`, are declared above `define()`.
+`TopologyApp` describes what other files use of `Topology`, keep it in line.
+
+All of a plan is drawn into the canvas of Cytoscape: the server sends only data (`TopologyPlan.php`), and every text
+of it is drawn as text with `fillText()`. So no name of a host can be read as HTML. What is not part of the plan,
+like the menu, is built with `createElement`. No JavaScript builds HTML from a string: ESLint forbids `innerHTML`, `insertAdjacentHTML` and the like.
+
+Cytoscape draws the frames and lines, the module the labels and all around the frames. Cytoscape has no documented
+way to add that, so `renderer.js` wraps `drawNode()` of its canvas renderer. That is the only place that uses
+something internal of Cytoscape. If an update removes the method, the plan says so in a notice, and the test
+"Cytoscape still draws nodes the way the module extends" in `test/js/draw.spec.js` fails. From data to the canvas:
+
+1. `theme.js` reads colors and fonts from the CSS of the page, so each theme of Icinga Web works
+2. `label.js` with `rows.js` and `text.js` lays out a label: pure functions from data to a list of texts and paths
+3. `art.js` puts the lists of one element together, sizes its frame and knows where its parts are
+4. `paint.js` draws a list, `renderer.js` calls it for each node Cytoscape draws
+
+Sent to every page:
+
+* `module.js`: Icinga's behavior, it only loads the other scripts
+
+For a plan:
+
+* `topology.js`: draws a plan, `draw()` puts the parts together
+* `constants.js`: what several files share
+* `shapes.js`: the shapes of an element besides a box, like cloud or database
+* `elements.js`: the elements from the server prepared for Cytoscape: labels of connections, collapsed groups
+* `layout.js`: ELK, the places of new nodes, fitting the plan into the view
+* `theme.js`: the colors, fonts and icons of the page
+* `text.js`: measures text
+* `rows.js`: the parts of a label: a line of text, a table of values, the curves of a trend
+* `label.js`: the layout of a label, of what is above an element and of the badges
+* `art.js`: all that is drawn for one element, connection or group, and where its parts are
+* `paint.js`: draws texts and paths into a canvas
+* `renderer.js`: makes Cytoscape draw them with each node
+* `style.js`: the style of what Cytoscape draws itself
+* `parts.js`: which part of an element is at a point, like the button of a header
+* `menu.js`: the menu of the right mouse button
+* `collapse.js`: collapsing and expanding a group
+* `pointer.js`: the mouse: clicks, double clicks, highlight
+
+## CSS
+
+`public/css/module.less` has the page, the menu and the colors of the plan, Icinga Web puts it under the
+selector of the module. The plan itself has no CSS, it is drawn. Its colors are the variables
+`--topology-...` in `module.less`.
+
 ## JavaScript libraries
 
 Cytoscape, ELK and cytoscape-elk are unchanged copies of npm packages in `public/js/vendor`, Icinga Web loads them
 from there. `package.json` names their versions, only to audit and update them. Dependabot proposes new versions
 there, then the check `vendor` fails until the copies follow. To update, change the version in `package.json`, run
 `./vendor.sh` and commit `package.json`, `package-lock.json` and the copies.
+
+## Frontend tests
+
+`test/js` has Playwright tests (Chromium) that draw a plan with the module's JavaScript, Cytoscape and ELK and check where things
+are. They need no Icinga Web, PHP or database: `plan.html` stands in for Icinga, `icinga.less` has the Less variables
+of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go to Playwright. They run in CI as well.
+
+```
+./frontend.sh                     # all tests
+./frontend.sh state.spec.js       # one file
+./frontend.sh -g "group"          # the tests with "group" in their name
+```
+
+* `smoke.spec.js`: the first checks, a label in its box and a group around its element
+* `layout.spec.js`: sizes and places of labels, groups and shapes
+* `state.spec.js`: collapsed groups, the state colors and the focus on problems
+* `places.spec.js`: saved places, labels following the view, fitting the plan
+* `draw.spec.js`: what is drawn into the canvas: each shape, hostile text, the method of Cytoscape it needs
+* `view.spec.js`: the mouse, clicks and hover
+* `lines.spec.js`: the lines, also those beside elements
+
+A test builds one to three elements or groups with the helpers of `plan.js`, draws them and compares boxes:
+
+```js
+test('an element shows its label inside its box', async ({ page }) => {
+  await draw(page, [element(1, { label: 'Webserver web01' })]);
+
+  expectInside(await labelBox(page, 'element:1'), await frame(page, 'element:1'));
+});
+```
+
+Keep each test this small: few items, one thing checked. A new kind of item needs a builder in `plan.js` that makes
+the same JSON as the PHP side (`library/Topology/Graph`).
+
+`--headed` does not work, the Docker image has no screen. If a library update breaks a test, run it with
+`./frontend.sh --trace on <file>`: `test/js/test-results/<test>/trace.zip` has a step by step recording with
+screenshots, that Playwright's trace viewer shows (`npx playwright show-trace`, or drop the file on
+https://trace.playwright.dev).
+
+When Playwright is updated, change both the image tag in `frontend.sh` and `@playwright/test` in
+`test/js/package.json`, then `npm install --package-lock-only` there.
 
 ## Database schema
 

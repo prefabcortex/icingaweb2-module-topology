@@ -1,0 +1,225 @@
+/**
+ * A place in the plan, x and y from the middle of its element
+ *
+ * @typedef {{x: number, y: number, w: number, h: number}} Place
+ */
+
+/**
+ * What is drawn for an element, connection or group besides its frame, and where its parts are: "label", "above"
+ * and "badges" of an element, "header", "title" and "button" of a group
+ *
+ * @typedef {{prims: Prim[], boxes: Object<string, Place>}} Art
+ */
+
+/**
+ * What the drawing of a plan needs. arts: by id, what does not change with the size of its element.
+ *
+ * @typedef {{theme: Theme, ruler: Ruler, arts: Map<string, Art>}} Drawing
+ */
+
+define(["./constants", "./shapes", "./text", "./rows", "./label"], function (constants, SHAPES, Text, Rows, Label) {
+
+    "use strict";
+
+    const { GROUP_PADDING } = constants;
+    const { TITLE } = Label;
+
+    // Room around the title of a header, and the frame of the header
+    const PAD = { x: 0.7 * TITLE, y: 0.3 * TITLE };
+    const LINE = 1;
+
+    // The height of the header of a group
+    const HEADER = TITLE * Text.LINE + 2 * PAD.y + LINE;
+
+    // Room between the title of a header and its button
+    const GAP = TITLE;
+
+    // How far the badges go below an element
+    const BADGES_BELOW = 26;
+
+
+    // The color of a state, paler if handled, see GraphItem::state()
+    /** @param {ItemData} data */
+    const tone = ({ state, handled }) => (state ? state + (handled ? '-handled' : '') : 'line');
+
+    /** @param {boolean} tile A tile is maximized, a group minimized, like a window */
+    const button = tile => (tile ? 'window-maximize' : 'window-minimize');
+
+    /**
+     * The least width of the header of a group or tile
+     *
+     * @param {Drawing} drawing
+     * @param {LabelData} label
+     * @param {boolean} tile
+     */
+    function headerWidth({ theme, ruler }, label, tile)
+    {
+        return Math.round(Label.title(theme, ruler, label, TITLE, 'text-light').w + GAP
+            + ruler.width(theme.glyph(button(tile)), { size: TITLE, icon: true }) + 2 * (PAD.x + LINE));
+    }
+
+    /**
+     * What is drawn for an item of the plan. Its data gets the size of its frame and the room around it.
+     *
+     * @param {Drawing} drawing
+     * @param {Item} item
+     * @return {Art}
+     */
+    function create(drawing, { data, classes = '' })
+    {
+        const { theme, ruler } = drawing;
+        /** @type {Art} */
+        const art = { prims: [], boxes: {} };
+        /** @type {(name: string, block: Block, x: number, y: number) => void} */
+        const add = (name, block, x, y) => {
+            art.prims.push(...Rows.move(block.prims, x, y));
+            art.boxes[name] = { x, y, w: block.w, h: block.h };
+        };
+        const label = data.label ?? { title: '' };
+        if (classes === 'group') {
+            data.minWidth = headerWidth(drawing, label, false) - 2 * GROUP_PADDING;
+
+            return art;
+        }
+
+        if (classes === 'connection') {
+            const inner = Label.content(theme, ruler, label, Rows.SIZE);
+            // The label has its own frame, with room around the text
+            const width = Math.round(inner.w + Rows.SIZE + 2 * LINE);
+            const height = Math.round(inner.h + 0.4 * Rows.SIZE + 2 * LINE);
+            Object.assign(data, { width, height });
+            art.prims.push({
+                path: Label.round(width - LINE, height - LINE, 0.25 * Rows.SIZE),
+                x: (LINE - width) / 2, y: (LINE - height) / 2,
+                fill: 'body', stroke: data.state ? tone(data) : 'label-line', line: LINE
+            });
+            add('label', inner, -inner.w / 2, -inner.h / 2);
+
+            return art;
+        }
+
+        if (classes === 'tile') {
+            // The badges of a tile are its label
+            const inner = Label.badges(ruler, data.services ?? {});
+            data.width = Math.max(170, Math.round(inner.w) + 20, headerWidth(drawing, label, true));
+            data.height = Math.max(60, Math.round(inner.h) + 20);
+            add('badges', inner, -inner.w / 2, -inner.h / 2);
+
+            return art;
+        }
+
+        const inner = Label.content(theme, ruler, label);
+        const [w, h] = [Math.round(inner.w), Math.round(inner.h)];
+        const shape = SHAPES[classes];
+        const { width, height, shift = { x: 0, y: 0 } } = shape
+            ? shape.size(w, h)
+            : { width: Math.max(170, w + 20), height: Math.max(60, h + 20) };
+        if (shape?.outline) {
+            art.prims.push({
+                path: shape.outline(width, height), x: -width / 2, y: -height / 2,
+                fill: 'element', stroke: tone(data), line: 2
+            });
+        }
+
+        add('label', inner, shift.x - inner.w / 2, shift.y - inner.h / 2);
+        // The frame is 2 wide, half of it is outside
+        const [right, bottom] = [width / 2 + 1, height / 2 + 1];
+        let wide = 0;
+        if (data.above) {
+            const above = Label.above(ruler, data.above, width + 2);
+            add('above', above, -above.w / 2, -bottom - above.h);
+            data.aboveHeight = Math.round(above.h);
+            wide = above.w;
+        }
+
+        if (data.services) {
+            const badges = Label.badges(ruler, data.services);
+            add('badges', badges, -badges.w / 2, height / 2 + BADGES_BELOW - badges.h);
+            wide = Math.max(wide, badges.w);
+        }
+
+        // What is drawn around the frame is part of the element: of its group, and of what Cytoscape draws of it
+        const beside = Math.ceil(Math.max(0, wide / 2 - right));
+        Object.assign(data, { width, height, expand: [
+            data.aboveHeight ?? 0, beside, data.services ? BADGES_BELOW : 0, beside
+        ] });
+
+        return art;
+    }
+
+    /**
+     * The header of a group or tile, as wide as it is now
+     *
+     * @param {Drawing} drawing
+     * @param {cytoscape.NodeSingular} node
+     * @return {Art}
+     */
+    function frame({ theme, ruler }, node)
+    {
+        const [w, h] = [node.outerWidth(), node.outerHeight()];
+        const tile = node.hasClass('tile');
+        const [left, top] = [-w / 2, -h / 2 - HEADER];
+        const title = Label.title(theme, ruler, node.data('label') ?? { title: '' }, TITLE, 'text-light');
+        const glyph = theme.glyph(button(tile));
+        const wide = ruler.width(glyph, { size: TITLE, icon: true });
+        const inner = { x: left + LINE + PAD.x, y: top + LINE + PAD.y };
+        // Round at the top, open at the bottom
+        const r = 0.3 * TITLE;
+        const outline = `M0 ${HEADER}V${r}A${r} ${r} 0 0 1 ${r} 0H${w - LINE - r}`
+            + `A${r} ${r} 0 0 1 ${w - LINE} ${r}V${HEADER}`;
+        const at = { x: left + LINE / 2, y: top + LINE / 2 };
+        /** @type {Art} */
+        const art = {
+            prims: [
+                { path: outline + 'Z', ...at, fill: 'header' },
+                { path: outline, ...at, stroke: 'line', line: LINE },
+                ...Rows.move(title.prims, inner.x, inner.y),
+                {
+                    text: glyph, size: TITLE, fill: 'text-light', icon: true,
+                    x: -inner.x - wide,
+                    // Font Awesome draws the line of minimize at the bottom, like Windows
+                    y: inner.y + ruler.baseline(TITLE) - (tile ? 0 : 0.3 * TITLE)
+                }
+            ],
+            boxes: {
+                header: { x: left, y: top, w, h: HEADER },
+                title: { ...inner, w: title.w, h: title.h },
+                button: { x: -inner.x - wide - 4, y: top, w: wide + 8, h: HEADER }
+            }
+        };
+
+        return art;
+    }
+
+    /**
+     * All that is drawn for a node besides its frame
+     *
+     * @param {cytoscape.NodeSingular} node
+     * @return {Art[]}
+     */
+    function of(node)
+    {
+        /** @type {Drawing|undefined} */
+        const drawing = node.cy().scratch('drawing');
+        const made = drawing?.arts.get(node.id());
+        if (! drawing || ! made) {
+            return [];
+        }
+
+        if (! node.is('.group, .tile')) {
+            return [made];
+        }
+
+        const size = `${node.outerWidth()} ${node.outerHeight()} ${node.isParent()}`;
+        /** @type {{size: string, art: Art}|undefined} */
+        let framed = node.scratch('frame');
+        if (framed?.size !== size) {
+            framed = { size, art: frame(drawing, node) };
+            node.scratch('frame', framed);
+        }
+
+        return [made, framed.art];
+    }
+
+    return { HEADER, create, of };
+});

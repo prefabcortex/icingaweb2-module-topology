@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "description": "Frontend tests of the plan, see frontend.sh. Apart from package.json in the module root, that is only for the libraries in public/js/vendor.",
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "jquery": "4.1.0",
+    "less": "4.9.1"
+  }
+}

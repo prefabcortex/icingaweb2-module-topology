@@ -1,0 +1,220 @@
+define([
+    "./layout", "./parts", "./collapse", "./menu"
+], function (Layout, Parts, Collapse, Menu) {
+
+    "use strict";
+
+    const $ = jQuery;
+
+    // How far a click zooms in at most
+    const CLICK_ZOOM = 1.5;
+
+    // Icinga's severity of a state not checked yet. Below are up and ok, above are the problems.
+    const PENDING = 16;
+
+    /**
+     * Something with what it is connected to, a connection with its label and both of its ends
+     *
+     * @param {cytoscape.NodeSingular|cytoscape.EdgeSingular} target
+     */
+    function surrounding(target)
+    {
+        const eles = target.isEdge() ? target.connectedNodes().add(target) : target.closedNeighborhood();
+
+        return eles.add(eles.nodes('.connection').closedNeighborhood());
+    }
+
+    /**
+     * Whether an element or connection is not fine: its state, or any service of an element
+     *
+     * @param {cytoscape.SingularElementArgument} ele
+     */
+    function isProblem(ele)
+    {
+        return ele.data('severity') > PENDING
+            || Object.keys(ele.data('services') ?? {}).some(state => ! ['ok', 'pending'].includes(state));
+    }
+
+    /**
+     * Whether the column beside the plan shows the URL
+     *
+     * @param {IcingaApp} icinga
+     * @param {string} url
+     */
+    function isOpen(icinga, url)
+    {
+        const open = icinga.utils.parseUrl($('#col2').data('icingaUrl') || '');
+        const link = icinga.utils.parseUrl(url);
+
+        return open.path === link.path && icinga.utils.arraysEqual(open.params, link.params);
+    }
+
+    /**
+     * Closes the column beside the plan
+     *
+     * @param {IcingaApp} icinga
+     * @param {HTMLElement} container
+     */
+    function close(icinga, container)
+    {
+        if (! icinga.ui.isOneColLayout() && container.closest('#col1')) {
+            icinga.ui.layout1col();
+            icinga.history.pushCurrentState();
+        }
+    }
+
+    /**
+     * Zooms to an item: it goes to the middle, close enough to read it with what it is connected to
+     *
+     * @param {cytoscape.Core} cy
+     * @param {cytoscape.NodeSingular|cytoscape.EdgeSingular} target
+     */
+    function zoomTo(cy, target)
+    {
+        cy.stop(true);
+        // The column beside the plan may have opened or closed just now
+        cy.resize();
+        const { w, h } = surrounding(target).renderedBoundingBox();
+        const fit = cy.zoom() * Math.min(cy.width() / (w + 120), cy.height() / (h + 120));
+        const zoom = Math.max(cy.zoom(), Math.min(fit, CLICK_ZOOM));
+        const { x1, y1, x2, y2 } = target.boundingBox();
+        Layout.move(cy, {
+            zoom,
+            pan: { x: (cy.width() - zoom * (x1 + x2)) / 2, y: (cy.height() - zoom * (y1 + y2)) / 2 }
+        });
+    }
+
+    /**
+     * Opens a page beside the plan, if it is not open yet
+     *
+     * @param {IcingaApp} icinga
+     * @param {HTMLElement} container
+     * @param {string} url
+     */
+    function openBeside(icinga, container, url)
+    {
+        if (! isOpen(icinga, url)) {
+            icinga.loader.loadUrl(url, icinga.loader.getLinkTargetFor($(container)));
+        }
+    }
+
+    /**
+     * What the mouse does on a plan: a click zooms to an element, two clicks open it, the right button opens the
+     * menu. With highlight, the mouse shows what an element is connected to.
+     *
+     * The menu has the buttons of the page.
+     *
+     * @param {TopologyApp} topology
+     * @param {HTMLElement} container
+     * @param {cytoscape.Core} cy
+     * @param {{focus?: string, highlight?: string}} mode As set at the plan, see TopologyPlan.php
+     */
+    function pointer(topology, container, cy, mode)
+    {
+        const { focus, highlight } = mode;
+
+        // Faded is all but what is kept, without anything kept nothing
+        /** @param {?cytoscape.Collection} keep */
+        const fade = keep => {
+            cy.batch(() => cy.elements().forEach(ele => {
+                ele.toggleClass('faded', keep !== null && ! ele.isParent() && ! keep.has(ele));
+            }));
+        };
+        const problems = focus ? cy.elements().filter(isProblem) : null;
+        const hovered = cy.getElementById(topology.hovered ?? '');
+        fade(highlight && hovered.nonempty() ? surrounding(hovered) : problems);
+
+        // The plan itself or one of its elements, as Cytoscape gives the target of an event.
+        // Cytoscape knows the frames only, but a click on what is drawn around one counts for its element
+        /** @param {cytoscape.EventObject} event */
+        const at = event => Parts.at(cy, event.position) ?? event.target;
+
+        // The group whose button is there, or the tile: it expands by any spot
+        /** @type {(target: any, position: cytoscape.Position) => ?cytoscape.NodeSingular} */
+        const toggled = (target, position) => Parts.at(cy, position, ['button'])
+            ?? (target !== cy && target.hasClass('tile') ? target : null);
+
+        // onetap is a click that does not start a double click
+        cy.on('onetap', event => {
+            const target = at(event);
+            const group = toggled(target, event.position);
+            if (group) {
+                Collapse.toggle(topology, container, cy, group.id());
+            } else if (target === cy || target.isParent()) {
+                close(topology.icinga, container);
+            } else {
+                zoomTo(cy, target);
+            }
+        });
+
+        // The right mouse button opens the menu
+        const page = /** @type {HTMLElement} */ (container.closest('.container'));
+        /** @type {(selector: string) => HTMLElement[]} */
+        const buttons = selector => Array.from(page.querySelectorAll(selector));
+        container.addEventListener('contextmenu', event => event.preventDefault());
+        cy.on('cxttap', event => {
+            Menu.open(container, event.renderedPosition, buttons('.topology-fit'));
+        });
+
+        // Cytoscape takes any two quick clicks for a double click, also on two things
+        /** @type {cytoscape.Position[]} */
+        const taps = [];
+        cy.on('tap', event => {
+            taps.unshift(event.renderedPosition);
+            taps.length = 2;
+        });
+        cy.on('dbltap', event => {
+            const [last, first] = taps;
+            if (! first || Math.hypot(last.x - first.x, last.y - first.y) > 10) {
+                return;
+            }
+
+            const target = at(event);
+            if (target === cy || target.isParent()) {
+                Layout.fit(cy);
+                return;
+            }
+
+            // Two quick clicks on a tile are still meant to expand it
+            if (target.hasClass('tile')) {
+                Collapse.toggle(topology, container, cy, target.id());
+                return;
+            }
+
+            const url = target.data('url');
+            // Nothing to open: like a single click
+            if (! url) {
+                zoomTo(cy, target);
+                return;
+            }
+
+            if (isOpen(topology.icinga, url)) {
+                close(topology.icinga, container);
+                return;
+            }
+
+            openBeside(topology.icinga, container, url);
+            zoomTo(cy, target);
+        });
+
+        cy.on('mousemove', event => {
+            const target = at(event);
+            const id = target !== cy && target.data('url') ? target.id() : null;
+            container.style.cursor = id || toggled(target, event.position) ? 'pointer' : '';
+            if (id !== topology.hovered) {
+                topology.hovered = id;
+                if (highlight) {
+                    fade(id ? surrounding(target) : problems);
+                }
+            }
+        });
+        cy.on('mouseout', event => {
+            if (event.target === cy && topology.hovered) {
+                topology.hovered = null;
+                fade(problems);
+            }
+        });
+    }
+
+    return { pointer };
+});

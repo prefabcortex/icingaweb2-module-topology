@@ -1,0 +1,172 @@
+/**
+ * One item of a plan as the server sends it, see library/Topology/Graph. The scripts add the last seven.
+ * expand: the room around its frame that is drawn on, as top, right, bottom and left.
+ *
+ * @typedef {{id: string, parent?: string, source?: string, target?: string, label?: LabelData, above?: AboveData,
+ *     state?: string, severity?: number, handled?: true, url?: string,
+ *     services?: Object<string, number>, minWidth?: number, aboveHeight?: number, width?: number, height?: number,
+ *     expand?: number[], unique?: string, beside?: boolean}} ItemData
+ * @typedef {{data: ItemData, classes?: string}} Item
+ */
+
+/**
+ * Where nodes are, by id
+ *
+ * @typedef {Object<string, cytoscape.Position>} Positions
+ */
+
+define(function () {
+
+    "use strict";
+
+    /**
+     * The group around each element and group, by id
+     *
+     * @param {Item[]} elements
+     * @return {Map<string, string|undefined>}
+     */
+    function parentsOf(elements)
+    {
+        return new Map(elements.filter(({ data }) => ! data.source).map(({ data }) => [data.id, data.parent]));
+    }
+
+    /**
+     * A connection with a label becomes a node with a line to each end, so the layout makes room for it.
+     * Two elements connected from the same one (database and replica) get the connection beside them.
+     *
+     * @param {Item[]} elements
+     * @return {Item[]}
+     */
+    function split(elements)
+    {
+        /** @type {Map<string|undefined, Set<string>>} */
+        const sources = new Map();
+        for (const { data: { source, target } } of elements.filter(({ data }) => data.source)) {
+            sources.set(target, (sources.get(target) ?? new Set()).add(/** @type {string} */ (source)));
+        }
+
+        const parents = parentsOf(elements);
+        /** @param {string} id */
+        const groups = id => {
+            /** @type {string[]} */
+            const all = [];
+            for (let group = parents.get(id); group; group = parents.get(group)) {
+                all.push(group);
+            }
+
+            return all;
+        };
+
+        return elements.flatMap(element => {
+            const { id, source, target, label, ...rest } = element.data;
+            const before = source && [...sources.get(source) ?? []].find(from => sources.get(target)?.has(from));
+            const beside = before ? 'beside' : undefined;
+            if (! source || ! target || ! label) {
+                return [before ? { ...element, classes: beside } : element];
+            }
+
+            const parent = groups(source).find(group => groups(target).includes(group));
+            const node = { ...rest, id, label, ...(parent ? { parent } : {}), beside: Boolean(before) };
+
+            return [
+                { data: node, classes: 'connection' },
+                { data: { ...rest, id: id + ':from', source, target: id }, classes: beside },
+                { data: { ...rest, id: id + ':to', source: id, target }, classes: beside },
+                ...(before ? [{ data: { id: id + ':layout', source: before, target: id }, classes: 'layout' }] : [])
+            ];
+        });
+    }
+
+    /**
+     * A group counts the services of all elements in it, also in groups in it, for its tile
+     *
+     * @param {Item[]} elements
+     */
+    function sum(elements)
+    {
+        /** @type {Map<string|undefined, ItemData>} */
+        const groups = new Map(elements.filter(({ classes }) => classes === 'group').map(({ data }) => [
+            data.id,
+            data
+        ]));
+        for (const { data } of elements) {
+            for (let group = groups.get(data.parent); group && data.services; group = groups.get(group.parent)) {
+                group.services ??= {};
+                for (const [state, count] of Object.entries(data.services)) {
+                    group.services[state] = (group.services[state] ?? 0) + Number(count);
+                }
+            }
+        }
+
+        return elements;
+    }
+
+    /**
+     * A collapsed group becomes a tile in the worst state of what was in it.
+     * A connection to something in it goes to the tile, once, in the worst state of them.
+     * Of collapsed groups in each other, the outer one wins.
+     *
+     * @param {Item[]} elements
+     * @param {Set<string>} collapsed
+     * @return {Item[]}
+     */
+    function collapse(elements, collapsed)
+    {
+        const parents = parentsOf(elements);
+        /** @param {string} id */
+        const tileOf = id => {
+            let tile = null;
+            for (let group = parents.get(id); group; group = parents.get(group)) {
+                tile = collapsed.has(group) ? group : tile;
+            }
+
+            return tile;
+        };
+        // By Icinga's severity, like the worst state of a host group. The first one stays if they are the same.
+        /** @type {(a: ItemData|undefined, b: ItemData) => ItemData|undefined} */
+        const worse = (a, b) => ((a?.severity ?? -1) >= (b?.severity ?? -1) ? a : b);
+
+        /** @type {Map<string, ItemData|undefined>} */
+        const worst = new Map();
+        /** @type {Item[]} */
+        const nodes = [];
+        /** @type {Map<string, Item>} */
+        const edges = new Map();
+        for (const element of elements) {
+            const { data } = element;
+            if (data.source && data.target) {
+                const source = tileOf(data.source) ?? data.source;
+                const target = tileOf(data.target) ?? data.target;
+                const key = source + ' ' + target;
+                const moved = source !== data.source || target !== data.target;
+                if (source !== target && ! (moved && element.classes === 'layout')
+                    && (! edges.has(key) || worse(edges.get(key)?.data, data) === data)
+                ) {
+                    edges.set(key, { ...element, data: { ...data, source, target } });
+                }
+            } else if (tileOf(data.id)) {
+                // As they look when open, the badges of the services count apart
+                const tile = /** @type {string} */ (tileOf(data.id));
+                worst.set(tile, worse(worst.get(tile), data));
+            } else {
+                nodes.push(element);
+            }
+        }
+
+        return [
+            ...nodes.map(element => (collapsed.has(element.data.id) ? {
+                // The badges are its label, see Art.create()
+                data: {
+                    ...element.data,
+                    state: worst.get(element.data.id)?.state,
+                    severity: worst.get(element.data.id)?.severity,
+                    handled: worst.get(element.data.id)?.handled
+                },
+                classes: 'tile'
+            } : element)),
+            ...edges.values()
+        ];
+    }
+
+    return { parents: parentsOf, split, sum, collapse };
+});

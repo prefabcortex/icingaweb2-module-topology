@@ -2,7 +2,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories: [/, /test/js, /test/lint]
     schedule:
       interval: weekly
   - package-ecosystem: composer

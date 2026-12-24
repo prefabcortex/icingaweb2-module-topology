@@ -59,3 +59,5 @@ resource = "my_resource"
 ```
 
 After an update of the module, changes to the tables show up under Configuration > Migrations. Run them there.
+
+Who may see and edit the plans is set in the roles, see [Permissions](02-Permissions.md).

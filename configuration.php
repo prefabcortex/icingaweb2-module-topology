@@ -6,6 +6,12 @@ declare(strict_types=1);
 
 use Icinga\Application\Modules\Module;
 
+$this->menuSection(N_('Topology'), [
+    'icon'     => 'sitemap',
+    'url'      => 'topology',
+    'priority' => 16
+]);
+
 $this->provideConfigTab('database', [
     'title' => $this->translate('Database'),
     'label' => $this->translate('Database'),

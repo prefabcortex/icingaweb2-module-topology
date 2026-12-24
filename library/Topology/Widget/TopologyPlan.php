@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Icinga\Module\Topology\Widget;
+
+use Icinga\Module\Topology\Graph\Graph;
+use Icinga\Module\Topology\Graph\GraphItem;
+use Icinga\Module\Topology\Plan\View;
+use Icinga\Util\Json;
+use ipl\Html\BaseHtmlElement;
+use ipl\I18n\Translation;
+
+/**
+ * The plan as Cytoscape elements for topology.js. It sends only data, the JavaScript draws all of it.
+ */
+final class TopologyPlan extends BaseHtmlElement
+{
+    use Translation;
+
+    /** @var array<string, mixed> */
+    protected $defaultAttributes = ['class' => 'topology-plan', 'data-base-target' => '_next'];
+
+    /** @var string */
+    protected $tag = 'div';
+
+    /**
+     * @param array<string, GraphItem> $items What is drawn, see Graph
+     * @param array<string, string> $layouts Positions as JSON, by view
+     * @param View $view How the plan is shown now
+     * @param View $saved How it is shown without parameters
+     *
+     * @see Graph
+     */
+    public function __construct(
+        private readonly int $id,
+        private readonly string $name,
+        private readonly array $items,
+        private readonly array $layouts,
+        private readonly View $view,
+        private readonly View $saved
+    ) {
+        $this->translationDomain = 'topology';
+    }
+
+    protected function assemble(): void
+    {
+        $this->addAttributes([
+            // All of it is drawn on a canvas
+            'role'                  => 'img',
+            'aria-label'            => $this->name,
+            'data-plan'             => (string) $this->id,
+            'data-name'             => $this->name,
+            'data-lines'            => $this->view->lines,
+            'data-direction'        => $this->view->direction,
+            'data-focus'            => $this->view->focus ? 'problems' : null,
+            'data-highlight'        => $this->view->highlight ? 'hover' : null,
+            'data-collapse'         => implode(',', $this->view->collapse),
+            'data-collapse-default' => implode(',', $this->saved->collapse),
+            'data-undrawn'          => $this->translate('The plan cannot be drawn, see the log of the browser'),
+            'data-elements'         => Json::encode(array_values($this->items)),
+            'data-layouts'          => Json::encode($this->layouts, JSON_FORCE_OBJECT)
+        ]);
+    }
+}

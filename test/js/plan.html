@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Plan</title>
+  <link rel="stylesheet" href="plan.css">
+  <style>
+    /* Like Icinga's: its font, its size, its colors */
+    html { font-size: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 0.75em;
+      line-height: 1.5;
+      color: #fff;
+      background: #282E39;
+    }
+    /* There is no icon font, these stand for its icons */
+    .fa-server::before { content: "S"; }
+    .fa-window-minimize::before { content: "_"; }
+    .fa-window-maximize::before { content: "M"; }
+    #main { position: absolute; inset: 0; }
+    .container { position: absolute; inset: 0; }
+    /* module.less makes it relative, so it needs a height of its own */
+    .content { height: 100%; }
+    .topology-plan { width: 1000px; height: 700px; }
+  </style>
+  <script src="node_modules/jquery/dist/jquery.min.js"></script>
+  <!-- In the order of ScriptController -->
+  <script src="../../public/js/vendor/cytoscape.min.js"></script>
+  <script src="../../public/js/vendor/elk.bundled.min.js"></script>
+  <script src="../../public/js/vendor/cytoscape-elk.js"></script>
+  <script>
+    // Just enough of Icinga: its EventListener, and a loader that records
+    window.Icinga = {
+      EventListener: class {
+        constructor(icinga) {
+          this.icinga = icinga;
+          this.handlers = [];
+        }
+
+        on(evt, cond, fn, scope) {
+          if (typeof cond === 'function') {
+            [cond, fn, scope] = ['body', cond, fn];
+          }
+          this.handlers.push({ evt, cond, fn, scope });
+        }
+
+        bind(emitter) {
+          for (const { evt, cond, fn, scope } of this.handlers) {
+            emitter.on(evt, cond, { self: scope || emitter, icinga: this.icinga }, fn);
+          }
+        }
+      }
+    };
+
+    window.loaded = [];
+    window.notices = [];
+    window.icinga = {
+      logger: console,
+      loader: {
+        requests: {},
+        createNotice(severity, message) {
+          window.notices.push(message);
+        },
+        loadUrl(url) {
+          window.loaded.push(url);
+        },
+        getLinkTargetFor: () => $('#col1')
+      },
+      ui: { isOneColLayout: () => false, layout1col() {} },
+      history: { pushCurrentState() {} },
+      utils: {
+        parseUrl: url => {
+          const { pathname, searchParams } = new URL(url, location.origin);
+          return { path: pathname, params: [...searchParams] };
+        },
+        arraysEqual: (a, b) => JSON.stringify(a) === JSON.stringify(b)
+      }
+    };
+  </script>
+  <script>
+    // Like Icinga's define.js, with the names Icinga gives the files when it serves them (JavaScript::optimizeDefine)
+    const refs = {};
+    window.define = (...args) => {
+      const factory = args.pop();
+      const name = 'topology/' + document.currentScript.src.split('/').pop().replace('.js', '');
+      refs[name] = factory(...(args.pop() ?? []).map(path => refs['topology/' + path.slice(2)]));
+    };
+    window.require = name => refs[name];
+  </script>
+  <script src="../../public/js/constants.js"></script>
+  <script src="../../public/js/shapes.js"></script>
+  <script src="../../public/js/elements.js"></script>
+  <script src="../../public/js/layout.js"></script>
+  <script src="../../public/js/theme.js"></script>
+  <script src="../../public/js/text.js"></script>
+  <script src="../../public/js/rows.js"></script>
+  <script src="../../public/js/label.js"></script>
+  <script src="../../public/js/art.js"></script>
+  <script src="../../public/js/paint.js"></script>
+  <script src="../../public/js/renderer.js"></script>
+  <script src="../../public/js/style.js"></script>
+  <script src="../../public/js/parts.js"></script>
+  <script src="../../public/js/menu.js"></script>
+  <script src="../../public/js/collapse.js"></script>
+  <script src="../../public/js/pointer.js"></script>
+  <script src="../../public/js/topology.js"></script>
+</head>
+<body>
+  <div id="main"><div id="col1" class="container icinga-module module-topology"><div class="content"></div></div></div>
+  <script>
+    window.topology = new (require('topology/topology'))(window.icinga);
+    window.topology.bind($(document));
+  </script>
+</body>
+</html>

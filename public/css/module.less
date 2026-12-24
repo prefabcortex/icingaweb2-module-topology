@@ -1,0 +1,141 @@
+// No scrollbars, they would resize the plan. "#main > &" outweighs Icinga's own rule.
+#main > & > .content:has(> .topology-plan) {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+}
+
+// A dashlet has no height of its own, the plan fits itself into this one
+.dashboard > & > .content:has(> .topology-plan) {
+  position: relative;
+  height: 30em;
+  padding: 0;
+  overflow: hidden;
+}
+
+.topology-plan {
+  position: absolute;
+  inset: 0;
+
+  // The plan is drawn into a canvas, theme.js reads the colors from here
+  --topology-text: @text-color;
+  --topology-text-light: @text-color-light;
+  --topology-body: @body-bg-color;
+  --topology-label-line: @gray-light;
+  --topology-badge: #fff;
+  // A curve of a trend and its row in the table have the same color
+  --topology-series-0: #1a7dd7;
+  --topology-series-1: #2fc96f;
+  --topology-series-2: #f9a32a;
+  --topology-series-3: #b46fd6;
+  --topology-element: @gray-lighter;
+  --topology-group: @gray-lighter;
+  --topology-line: @gray-semilight;
+  --topology-up: @state-ok;
+  --topology-ok: @state-ok;
+  --topology-warning: @state-warning;
+  --topology-down: @state-critical;
+  --topology-critical: @state-critical;
+  --topology-unknown: @state-unknown;
+  --topology-unreachable: @state-unknown;
+  --topology-pending: @state-pending;
+  // A handled problem, see GraphItem::state()
+  --topology-warning-handled: @color-warning-handled;
+  --topology-down-handled: @color-down-handled;
+  --topology-critical-handled: @color-critical-handled;
+  --topology-unknown-handled: @color-unknown-handled;
+  --topology-unreachable-handled: @color-unreachable-handled;
+  --topology-header: mix(@gray-lighter, @body-bg-color, 60%);
+}
+
+// mix() is computed once with the dark colors, these are the same with Icinga's light ones
+@light-mode: {
+  .topology-plan {
+    --topology-header: mix(#e8ecef, #f5f9fa, 60%);
+  }
+};
+
+// An entry of the menu
+.topology-item() {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  width: 100%;
+  margin: 0;
+  padding: .3em .75em;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: @gray-lighter;
+  }
+
+  .icon {
+    margin: 0;
+  }
+}
+// The menu of the right mouse button, see menu.js
+.topology-menu {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 12em;
+  padding: .25em 0;
+  border: 1px solid @gray-light;
+  border-radius: .25em;
+  background-color: @body-bg-color;
+  color: @default-text-color;
+  box-shadow: 0 0 .33em rgba(0, 0, 0, .3);
+
+  .topology-menu-item {
+    .topology-item();
+  }
+}
+
+// The steps to set up the database
+.topology-setup a {
+  color: @icinga-blue;
+}
+
+.topology-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5em;
+}
+
+// Buttons that belong together, like Icinga's view mode switcher
+.topology-choice {
+  display: inline-flex;
+  border-radius: .25em;
+  background: var(--default-input-bg, @default-input-bg);
+  overflow: hidden;
+
+  .control-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .25em;
+    margin: 0;
+    padding: .25em .5em;
+    border-radius: 0;
+    line-height: 1.5;
+
+    &:not(:last-child) {
+      border-right: 1px solid var(--default-input-hover-bg, @default-input-hover-bg);
+    }
+
+    &.active {
+      background-color: var(--control-color, @control-color);
+      color: var(--default-text-color-inverted, @default-text-color-inverted);
+    }
+
+    .icon {
+      margin: 0;
+    }
+  }
+}

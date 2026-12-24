@@ -36,6 +36,8 @@ jobs:
           - { check: npm-audit, run: ./vendor.sh --audit }
           - { check: vendor, run: ./vendor.sh --check }
           - { check: translations, run: ./translation.sh --check }
+          - { check: frontend, run: ./frontend.sh }
+          - { check: lint, run: ./lint.sh }
     defaults:
       run:
         working-directory: icingaweb2-module-topology

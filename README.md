@@ -3,9 +3,23 @@
 Draw how your hosts and services are connected, with their live state from Icinga DB. You make the plans in the
 browser, everyone sees them as tabs.
 
+## Features
+
+* Any number of plans, each one a tab
+* Elements with the state of their host, optionally its address, and the performance data of any services, optionally
+  as a trend
+* Shapes: box, junction (a diamond where lines meet), ellipse, hexagon, diamond, cloud, database, queue, stack, shield,
+  document or virtual (a box with a dashed border)
+* Connections colored by a service, with performance data and optionally a trend
+* Groups, also in other groups. A collapsed group is a tile in the worst state of what is in it.
+* View options: worst state, focus on problems, highlight, line style, direction
+* English and German
+
 ## Documentation
 
 * [Installation](doc/01-Installation.md): requirements, the module and its database
+* [Permissions](doc/02-Permissions.md): who sees and edits which plans
+* [Usage](doc/03-Usage.md): the view and its buttons
 
 ## Development
 
