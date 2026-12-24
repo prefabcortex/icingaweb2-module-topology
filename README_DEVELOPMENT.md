@@ -60,8 +60,9 @@ catch the mistakes. Types used in several files, like `Prim` in `rows.js`, are d
 `TopologyApp` describes what other files use of `Topology`, keep it in line.
 
 All of a plan is drawn into the canvas of Cytoscape: the server sends only data (`TopologyPlan.php`), and every text
-of it is drawn as text with `fillText()`. So no name of a host can be read as HTML. What is not part of the plan,
-like the menu, is built with `createElement`. No JavaScript builds HTML from a string: ESLint forbids `innerHTML`, `insertAdjacentHTML` and the like.
+of it is drawn as text with `fillText()`. So a picture of the plan has all of it, and no name of a host can be read
+as HTML. What is not part of the plan, like the menu, is built with `createElement`. No JavaScript
+builds HTML from a string: ESLint forbids `innerHTML`, `insertAdjacentHTML` and the like.
 
 Cytoscape draws the frames and lines, the module the labels and all around the frames. Cytoscape has no documented
 way to add that, so `renderer.js` wraps `drawNode()` of its canvas renderer. That is the only place that uses
@@ -92,6 +93,7 @@ For a plan:
 * `paint.js`: draws texts and paths into a canvas
 * `renderer.js`: makes Cytoscape draw them with each node
 * `style.js`: the style of what Cytoscape draws itself
+* `image.js`: the picture of the whole plan to download
 * `parts.js`: which part of an element is at a point, like the button of a header
 * `menu.js`: the menu of the right mouse button
 * `collapse.js`: collapsing and expanding a group
@@ -127,6 +129,7 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 * `state.spec.js`: collapsed groups, the state colors and the focus on problems
 * `places.spec.js`: saved places, labels following the view, fitting the plan
 * `draw.spec.js`: what is drawn into the canvas: each shape, hostile text, the method of Cytoscape it needs
+* `image.spec.js`: the picture of a plan and its download
 * `view.spec.js`: the mouse, clicks and hover
 * `lines.spec.js`: the lines, also those beside elements
 

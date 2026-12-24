@@ -153,7 +153,7 @@ define([
         const buttons = selector => Array.from(page.querySelectorAll(selector));
         container.addEventListener('contextmenu', event => event.preventDefault());
         cy.on('cxttap', event => {
-            Menu.open(container, event.renderedPosition, buttons('.topology-fit'));
+            Menu.open(container, event.renderedPosition, buttons('.topology-download, .topology-fit'));
         });
 
         // Cytoscape takes any two quick clicks for a double click, also on two things

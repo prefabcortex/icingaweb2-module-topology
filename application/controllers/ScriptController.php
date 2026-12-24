@@ -33,6 +33,7 @@ final class ScriptController extends CompatController
         'paint.js',
         'renderer.js',
         'style.js',
+        'image.js',
         'parts.js',
         'menu.js',
         'collapse.js',

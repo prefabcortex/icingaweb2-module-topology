@@ -82,8 +82,18 @@ final class PlanControls extends BaseHtmlElement
             ));
         }
 
-        // The menu of the right mouse button has it too, with the label as text, see menu.js
+        // The menu of the right mouse button has them too, with the label as text, see menu.js
         $this->addHtml($this->choice(
+            Html::tag(
+                'button',
+                [
+                    'type'       => 'button',
+                    'class'      => ['control-button', 'topology-download'],
+                    'title'      => $this->translate('Download the whole plan as an image'),
+                    'data-label' => $this->translate('Download image')
+                ],
+                new Icon('download')
+            ),
             Html::tag(
                 'button',
                 [

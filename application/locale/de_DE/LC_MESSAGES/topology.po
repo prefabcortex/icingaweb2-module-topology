@@ -61,6 +61,14 @@ msgid "Curved"
 msgstr "Geschwungen"
 
 #: library/Topology/Widget/PlanControls.php
+msgid "Download image"
+msgstr "Bild herunterladen"
+
+#: library/Topology/Widget/PlanControls.php
+msgid "Download the whole plan as an image"
+msgstr "Den ganzen Plan als Bild herunterladen"
+
+#: library/Topology/Widget/PlanControls.php
 msgid "Expand all groups"
 msgstr "Alle Gruppen ausklappen"
 

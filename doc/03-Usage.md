@@ -9,4 +9,5 @@ it, a click on the tile expands it again. The plan loads again every 10 seconds.
 The buttons on top change the view: worst state, focus on problems, highlight, line style, direction and collapsed
 groups. They only change the URL.
 
-The right mouse button opens a menu that shows the whole plan again.
+The download button saves the whole plan as a PNG image, named like the plan. The image always has all of the plan
+at its full size, however far you zoomed in or out. The right mouse button opens a menu with it too.

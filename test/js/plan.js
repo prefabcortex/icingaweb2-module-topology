@@ -46,6 +46,7 @@ function connection(id, source, target, { label, state } = {}) {
 // Opens the plan and waits until it is laid out and drawn
 // positions: { 'element:1': { x, y } } instead of the layout by ELK
 // collapse: ids of the groups that are collapsed, focus: only the problems are not faded
+// name: of the plan, the file of its picture has it
 async function draw(page, elements, {
   direction = 'right', lines = 'curved', positions, collapse = [], focus = false, name = 'Plan'
 } = {}) {
@@ -63,6 +64,7 @@ async function draw(page, elements, {
     const content = document.querySelector('.content');
     // The buttons of PlanControls.php that the menu shows too
     content.insertAdjacentHTML('beforebegin', `<div class="topology-controls">
+      <button type="button" class="topology-download" data-label="Download image"><i></i></button>
       <button type="button" class="topology-fit" data-label="Show the whole plan"><i></i></button>
     </div>`);
     content.append(container);
@@ -210,6 +212,23 @@ function colors(page, box) {
   }, box);
 }
 
+// The picture of the whole plan, see image.js: its size and a number that differs if a pixel does
+function picture(page) {
+  return page.evaluate(async () => {
+    const bitmap = await createImageBitmap(await require('topology/image').picture(cy));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    const pixels = new Uint32Array(context.getImageData(0, 0, bitmap.width, bitmap.height).data.buffer);
+    let sum = 0;
+    for (let i = 0; i < pixels.length; i++) {
+      sum = (Math.imul(sum, 31) + pixels[i]) | 0;
+    }
+
+    return { width: bitmap.width, height: bitmap.height, sum, colors: new Set(pixels).size };
+  });
+}
+
 const right = box => box.left + box.width;
 const bottom = box => box.top + box.height;
 
@@ -242,6 +261,6 @@ function expectApart(a, b) {
 module.exports = {
   loaded, rendered, position, centre,
   element, group, connection, draw, node, lines, prims, badgeCounts, borderColor, planColor, frame, labelBox,
-  badgesBox, colors,
+  badgesBox, colors, picture,
   expectInside, expectApart, expectOnBorder, endpoints
 };

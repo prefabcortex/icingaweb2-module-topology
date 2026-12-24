@@ -7,8 +7,8 @@
  */
 
 define([
-    "./elements", "./layout", "./style", "./theme", "./text", "./art", "./renderer", "./collapse", "./pointer"
-], function (Elements, Layout, Style, Theme, Text, Art, Renderer, Collapse, Pointer) {
+    "./elements", "./layout", "./style", "./theme", "./text", "./art", "./renderer", "./image", "./collapse", "./pointer"
+], function (Elements, Layout, Style, Theme, Text, Art, Renderer, Image, Collapse, Pointer) {
 
     "use strict";
 
@@ -38,6 +38,7 @@ define([
             this.before = null;
 
             this.on('click', '.topology-fit', this.onFit, this);
+            this.on('click', '.topology-download', this.onDownload, this);
         }
 
         /**
@@ -99,6 +100,20 @@ define([
             const cy = event.data.self.drawn(event.currentTarget);
             if (cy) {
                 Layout.fit(cy);
+            }
+        }
+
+        /**
+         * @param {JQuery.TriggeredEvent} event
+         */
+        onDownload(event)
+        {
+            const self = event.data.self;
+            const cy = self.drawn(event.currentTarget);
+            if (cy) {
+                Image.download(cy).catch(() => {
+                    self.icinga.loader.createNotice('error', cy.container()?.dataset.undrawn);
+                });
             }
         }
 
