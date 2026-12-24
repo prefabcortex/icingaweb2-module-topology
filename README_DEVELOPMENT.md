@@ -61,7 +61,7 @@ catch the mistakes. Types used in several files, like `Prim` in `rows.js`, are d
 
 All of a plan is drawn into the canvas of Cytoscape: the server sends only data (`TopologyPlan.php`), and every text
 of it is drawn as text with `fillText()`. So a picture of the plan has all of it, and no name of a host can be read
-as HTML. What is not part of the plan, like the menu, is built with `createElement`. No JavaScript
+as HTML. What is not part of the plan, like the menu and the tooltip, is built with `createElement`. No JavaScript
 builds HTML from a string: ESLint forbids `innerHTML`, `insertAdjacentHTML` and the like.
 
 Cytoscape draws the frames and lines, the module the labels and all around the frames. Cytoscape has no documented
@@ -96,12 +96,13 @@ For a plan:
 * `image.js`: the picture of the whole plan to download
 * `parts.js`: which part of an element is at a point, like the button of a header
 * `menu.js`: the menu of the right mouse button
+* `tip.js`: the tooltip of what the mouse rests on
 * `collapse.js`: collapsing and expanding a group
 * `pointer.js`: the mouse: clicks, double clicks, highlight
 
 ## CSS
 
-`public/css/module.less` has the page, the menu and the colors of the plan, Icinga Web puts it under the
+`public/css/module.less` has the page, the menu, the tooltip and the colors of the plan, Icinga Web puts it under the
 selector of the module. The plan itself has no CSS, it is drawn. Its colors are the variables
 `--topology-...` in `module.less`.
 
@@ -131,6 +132,7 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 * `draw.spec.js`: what is drawn into the canvas: each shape, hostile text, the method of Cytoscape it needs
 * `image.spec.js`: the picture of a plan and its download
 * `view.spec.js`: the mouse, clicks and hover
+* `tip.spec.js`: the tooltip, when it shows and goes, and its place
 * `lines.spec.js`: the lines, also those beside elements
 
 A test builds one to three elements or groups with the helpers of `plan.js`, draws them and compares boxes:

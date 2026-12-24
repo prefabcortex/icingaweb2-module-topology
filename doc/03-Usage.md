@@ -7,6 +7,9 @@ Click an element to zoom to it, double click it to open its host or service. A d
 the plan into the view. The button in the header of a group collapses it to a tile in the worst state of what is in
 it, a click on the tile expands it again. The plan loads again every 10 seconds.
 
+Rest the mouse on an element, a connection or a collapsed group for a tooltip: the state in words, since when, the
+output of the check, and which services have a problem. Everyone sees only what they may see in Icinga DB Web.
+
 The buttons on top change the view: worst state, focus on problems, highlight, line style, direction and collapsed
 groups. They only change the URL.
 

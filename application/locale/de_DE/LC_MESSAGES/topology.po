@@ -163,5 +163,18 @@ msgstr ""
 "existiert noch nicht."
 
 #: library/Topology/Widget/TopologyPlan.php
+#, php-format
+msgid "+%d more"
+msgstr "+%d weitere"
+
+#: library/Topology/Widget/TopologyPlan.php
 msgid "The plan cannot be drawn, see the log of the browser"
 msgstr "Der Plan kann nicht gezeichnet werden, siehe das Log des Browsers"
+
+#: library/Topology/Widget/TopologyPlan.php
+msgid "handled"
+msgstr "behandelt"
+
+#: library/Topology/Widget/TopologyPlan.php
+msgid "unreachable"
+msgstr "nicht erreichbar"

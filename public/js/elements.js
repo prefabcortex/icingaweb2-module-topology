@@ -1,11 +1,13 @@
 /**
- * One item of a plan as the server sends it, see library/Topology/Graph. The scripts add the last seven.
+ * One item of a plan as the server sends it, see library/Topology/Graph. The scripts add the last eight.
+ * tip: what its tooltip says about its host or service, see Tip.php.
  * expand: the room around its frame that is drawn on, as top, right, bottom and left.
+ * inside: what is in a collapsed group, for its tooltip.
  *
  * @typedef {{id: string, parent?: string, source?: string, target?: string, label?: LabelData, above?: AboveData,
- *     state?: string, severity?: number, handled?: true, url?: string,
+ *     state?: string, severity?: number, handled?: true, tip?: TipData, url?: string,
  *     services?: Object<string, number>, minWidth?: number, aboveHeight?: number, width?: number, height?: number,
- *     expand?: number[], unique?: string, beside?: boolean}} ItemData
+ *     expand?: number[], unique?: string, beside?: boolean, inside?: ItemData[]}} ItemData
  * @typedef {{data: ItemData, classes?: string}} Item
  */
 
@@ -128,6 +130,8 @@ define(function () {
 
         /** @type {Map<string, ItemData|undefined>} */
         const worst = new Map();
+        /** @type {Map<string, ItemData[]>} */
+        const inside = new Map();
         /** @type {Item[]} */
         const nodes = [];
         /** @type {Map<string, Item>} */
@@ -148,6 +152,7 @@ define(function () {
                 // As they look when open, the badges of the services count apart
                 const tile = /** @type {string} */ (tileOf(data.id));
                 worst.set(tile, worse(worst.get(tile), data));
+                inside.set(tile, [...inside.get(tile) ?? [], data]);
             } else {
                 nodes.push(element);
             }
@@ -160,7 +165,8 @@ define(function () {
                     ...element.data,
                     state: worst.get(element.data.id)?.state,
                     severity: worst.get(element.data.id)?.severity,
-                    handled: worst.get(element.data.id)?.handled
+                    handled: worst.get(element.data.id)?.handled,
+                    inside: inside.get(element.data.id)
                 },
                 classes: 'tile'
             } : element)),

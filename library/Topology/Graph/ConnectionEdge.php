@@ -11,6 +11,7 @@ use Icinga\Module\Icingadb\Model\ServiceState;
 use Icinga\Module\Icingadb\Util\PerfData;
 use Icinga\Module\Topology\Label\Label;
 use Icinga\Module\Topology\Label\Metric;
+use Icinga\Module\Topology\Label\Tip;
 use Icinga\Module\Topology\Plan\Connection;
 use Icinga\Module\Topology\Plan\Element;
 use Icinga\Module\Topology\Plan\Group;
@@ -38,6 +39,7 @@ final class ConnectionEdge extends GraphItem
                 ? null
                 : new Label($connection->label, null, $table, $curves, $connection->trend),
             ...self::state($state),
+            'tip'      => ! $service instanceof Service || $host === null ? null : Tip::ofService($service, $host),
             'url'      => ! $service instanceof Service || $host === null
                 ? null
                 : Links::service($service, $host)->getAbsoluteUrl()

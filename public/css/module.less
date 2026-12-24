@@ -105,6 +105,44 @@
   }
 }
 
+// What the mouse rests on, see tip.js. The mouse goes through it to the plan below.
+.topology-tip-box {
+  position: absolute;
+  z-index: 9;
+  // Else it gets narrower at the right edge, after tip.js measured it
+  width: max-content;
+  // Not wider than the plan. Icinga Web's Less cannot compute this, so it is a string.
+  max-width: ~"min(28em, 100%)";
+  box-sizing: border-box;
+  padding: .5em .75em;
+  border: 1px solid @gray-light;
+  border-radius: .25em;
+  background-color: @body-bg-color;
+  color: @default-text-color;
+  box-shadow: 0 0 .33em rgba(0, 0, 0, .3);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+
+  .topology-tip-name {
+    font-weight: bold;
+  }
+
+  .topology-tip-host,
+  .topology-tip-output,
+  .topology-tip-more {
+    color: @text-color-light;
+  }
+
+  // The color of a state, before its word
+  i {
+    display: inline-block;
+    width: .75em;
+    height: .75em;
+    margin-right: .5em;
+    border-radius: 50%;
+  }
+}
+
 // The steps to set up the database
 .topology-setup a {
   color: @icinga-blue;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Widget;
 
+use Icinga\Module\Icingadb\Common\HostStates;
+use Icinga\Module\Icingadb\Common\ServiceStates;
 use Icinga\Module\Topology\Graph\Graph;
 use Icinga\Module\Topology\Graph\GraphItem;
 use Icinga\Module\Topology\Plan\View;
@@ -58,8 +60,35 @@ final class TopologyPlan extends BaseHtmlElement
             'data-collapse'         => implode(',', $this->view->collapse),
             'data-collapse-default' => implode(',', $this->saved->collapse),
             'data-undrawn'          => $this->translate('The plan cannot be drawn, see the log of the browser'),
+            'data-words'            => Json::encode($this->words()),
             'data-elements'         => Json::encode(array_values($this->items)),
             'data-layouts'          => Json::encode($this->layouts, JSON_FORCE_OBJECT)
         ]);
+    }
+
+    /**
+     * The states in the words of Icinga DB Web, and what else a tooltip says
+     *
+     * @return array<string, string>
+     */
+    private function words(): array
+    {
+        $words = [];
+        foreach ([HostStates::UP, HostStates::DOWN, HostStates::PENDING, null] as $state) {
+            $words[HostStates::text($state)] = HostStates::translated($state);
+        }
+
+        foreach (
+            [ServiceStates::OK, ServiceStates::WARNING, ServiceStates::CRITICAL, ServiceStates::UNKNOWN] as $state
+        ) {
+            $words[ServiceStates::text($state)] = ServiceStates::translated($state);
+        }
+
+        return [
+            ...$words,
+            'unreachable' => $this->translate('unreachable'),
+            'handled'     => $this->translate('handled'),
+            'more'        => $this->translate('+%d more')
+        ];
     }
 }

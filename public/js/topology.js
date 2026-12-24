@@ -1,7 +1,7 @@
 /**
  * What the other scripts use of the Topology below
  *
- * @typedef {{icinga: IcingaApp, plans: Map<HTMLElement, cytoscape.Core>, hovered: ?string,
+ * @typedef {{icinga: IcingaApp, plans: Map<HTMLElement, cytoscape.Core>, hovered: ?string, resting: ?Resting,
  *     before: ?Before, drawn: (element: Element) => ?cytoscape.Core,
  *     show: (container: HTMLElement, url: URL) => void}} TopologyApp
  */
@@ -30,6 +30,9 @@ define([
             // The id of what the mouse is on, it stays when Icinga reloads the plan
             /** @type {?string} */
             this.hovered = null;
+            // What has a tooltip, or gets one in a moment, see Tip.watch()
+            /** @type {?Resting} */
+            this.resting = null;
             // Icinga reloads the plan every 10s, keep the layout and the view
             /** @type {Map<string, {positions: Positions, viewport: Viewport}>} */
             this.views = new Map();

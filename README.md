@@ -13,6 +13,7 @@ browser, everyone sees them as tabs.
 * Connections colored by a service, with performance data and optionally a trend
 * Groups, also in other groups. A collapsed group is a tile in the worst state of what is in it.
 * View options: worst state, focus on problems, highlight, line style, direction
+* A tooltip with the state in words, since when, the output of the check and the services with a problem
 * Download a plan as an image, whole and sharp at any zoom
 * English and German
 

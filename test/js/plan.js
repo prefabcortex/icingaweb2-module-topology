@@ -6,10 +6,11 @@ const row = ([name, value, suffix = '']) => ({ name, value, suffix });
 // An element as the module gets it from the server, see ElementNode.php
 // rows: [name, value, suffix] in its label, above: the same above it
 // problem: the line of the worst service above it, see Stat.php
+// tip: what its tooltip says about its host, see Tip.php
 // severity: Icinga's, above 16 is a problem, a handled one is lower than an unhandled one of the same state
 function element(id, {
   label, icon = 'server', rows = [], above = [], problem, shape, parent, state, severity, handled, services, url,
-  address
+  address, tip
 } = {}) {
   const data = {
     id: `element:${id}`,
@@ -24,7 +25,8 @@ function element(id, {
     severity,
     handled,
     services,
-    url
+    url,
+    tip
   };
 
   return { data, ...(shape && { classes: shape }) };
@@ -39,8 +41,8 @@ function group(id, { label, parent, icon } = {}) {
 }
 
 // A line between two ids, like 'element:1', see ConnectionEdge.php
-function connection(id, source, target, { label, state } = {}) {
-  return { data: { id: `connection:${id}`, source, target, label: label && { title: label }, state } };
+function connection(id, source, target, { label, state, tip } = {}) {
+  return { data: { id: `connection:${id}`, source, target, label: label && { title: label }, state, tip } };
 }
 
 // Opens the plan and waits until it is laid out and drawn
@@ -58,7 +60,8 @@ async function draw(page, elements, {
     container.className = 'topology-plan';
     Object.assign(container.dataset, {
       plan: '1', name, lines, direction, highlight: 'hover', collapse, collapseDefault: '', focus,
-      layouts: JSON.stringify(layouts), undrawn: 'Not drawn'
+      layouts: JSON.stringify(layouts), undrawn: 'Not drawn',
+      words: JSON.stringify({ down: 'is down', critical: 'is critical', handled: 'is handled', more: '+%d others' })
     });
     container.dataset.elements = JSON.stringify(elements);
     const content = document.querySelector('.content');

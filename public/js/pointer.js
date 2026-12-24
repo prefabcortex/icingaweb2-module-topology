@@ -1,6 +1,6 @@
 define([
-    "./layout", "./parts", "./collapse", "./menu"
-], function (Layout, Parts, Collapse, Menu) {
+    "./layout", "./parts", "./collapse", "./menu", "./tip"
+], function (Layout, Parts, Collapse, Menu, Tip) {
 
     "use strict";
 
@@ -100,7 +100,8 @@ define([
 
     /**
      * What the mouse does on a plan: a click zooms to an element, two clicks open it, the right button opens the
-     * menu. With highlight, the mouse shows what an element is connected to.
+     * menu. With highlight, the mouse shows what an element is connected to, and where it rests a tooltip appears,
+     * see Tip.watch().
      *
      * The menu has the buttons of the page.
      *
@@ -214,6 +215,7 @@ define([
                 fade(problems);
             }
         });
+        Tip.watch(topology, container, cy, at);
     }
 
     return { pointer };

@@ -15,6 +15,7 @@ use Icinga\Module\Topology\Label\Above;
 use Icinga\Module\Topology\Label\Label;
 use Icinga\Module\Topology\Label\Metric;
 use Icinga\Module\Topology\Label\Stat;
+use Icinga\Module\Topology\Label\Tip;
 use Icinga\Module\Topology\Plan\Element;
 use Icinga\Module\Topology\Plan\Value;
 
@@ -54,6 +55,7 @@ final class ElementNode extends GraphItem
         parent::__construct(self::id($element->id), [
             'parent'   => $element->group === null ? null : GroupNode::id($element->group),
             ...$colored,
+            'tip'      => $host instanceof Host ? Tip::ofHost($host, $element->label, $problems) : null,
             'url'      => $host instanceof Host ? Links::host($host)->getAbsoluteUrl() : null,
             'services' => $this->serviceStates($summary),
             'label'    => new Label(
