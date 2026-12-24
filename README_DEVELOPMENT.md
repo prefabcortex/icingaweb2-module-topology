@@ -16,6 +16,8 @@ on each push (`.github/workflows/ci.yml`), against the Icinga releases in `.gith
 ./translation.sh            # update the translations, see below
 ./translation.sh --check    # fail if a translation is missing or outdated
 ./composer.sh audit --locked                 # known vulnerabilities in composer.lock
+./vendor.sh --audit                          # known vulnerabilities in package-lock.json
+./vendor.sh --check                          # fail if a library in public/js/vendor differs from its package
 ./composer.sh dump-autoload --optimize --strict-psr --strict-ambiguous --dry-run   # classes where PSR-4 says
 ```
 
@@ -30,6 +32,13 @@ on each push (`.github/workflows/ci.yml`), against the Icinga releases in `.gith
 * `library/Topology/Label`: what an element, connection or group shows, as data for the JavaScript that draws it
 * `library/Topology/Widget`: turns what was loaded into the HTML of the page around the plan
 * `library/Topology/ProvidedHook`: what the module gives Icinga Web, the database migrations
+
+## JavaScript libraries
+
+Cytoscape, ELK and cytoscape-elk are unchanged copies of npm packages in `public/js/vendor`, Icinga Web loads them
+from there. `package.json` names their versions, only to audit and update them. Dependabot proposes new versions
+there, then the check `vendor` fails until the copies follow. To update, change the version in `package.json`, run
+`./vendor.sh` and commit `package.json`, `package-lock.json` and the copies.
 
 ## Database schema
 

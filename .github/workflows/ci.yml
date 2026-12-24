@@ -33,6 +33,8 @@ jobs:
           # Composer only warns about a class outside its PSR-4 path, --strict-psr fails
           - { check: autoload, run: ./composer.sh dump-autoload --optimize --strict-psr --strict-ambiguous --dry-run, vendor: true }
           - { check: audit, run: ./composer.sh audit --locked }
+          - { check: npm-audit, run: ./vendor.sh --audit }
+          - { check: vendor, run: ./vendor.sh --check }
           - { check: translations, run: ./translation.sh --check }
     defaults:
       run:

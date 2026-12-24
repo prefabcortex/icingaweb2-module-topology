@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "description": "Only to audit and update the copies in public/js/vendor, see vendor.sh",
+  "dependencies": {
+    "cytoscape": "3.35.1",
+    "cytoscape-elk": "2.4.0",
+    "elkjs": "0.12.2"
+  }
+}

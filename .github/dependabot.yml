@@ -1,6 +1,10 @@
-# Weekly pull requests for new versions.
+# Weekly pull requests for new versions. For npm, run ./vendor.sh on the branch, see README_DEVELOPMENT.md.
 version: 2
 updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
   - package-ecosystem: composer
     directory: /
     schedule:
