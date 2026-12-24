@@ -67,6 +67,7 @@ msgid "Delete plan"
 msgstr "Plan löschen"
 
 #: application/controllers/PlanController.php
+#: library/Topology/ProvidedHook/PlanElement.php
 #: library/Topology/Widget/Editor.php
 msgid "Plan"
 msgstr "Plan"
@@ -426,6 +427,30 @@ msgstr "Warnung ab"
 #: library/Topology/Extension/FormSection.php
 msgid "Write it as host!service!value"
 msgstr "Als host!service!wert angeben"
+
+#: library/Topology/ProvidedHook/PlanElement.php
+msgid "A plan you may not see"
+msgstr "Ein Plan ohne Berechtigung"
+
+#: library/Topology/ProvidedHook/PlanElement.php
+msgid "Choose a plan"
+msgstr "Plan auswählen"
+
+#: library/Topology/ProvidedHook/PlanElement.php
+msgid "Empty label: the name of the plan. A click opens it."
+msgstr "Ohne Beschriftung: der Name des Plans. Ein Klick öffnet ihn."
+
+#: library/Topology/ProvidedHook/PlanElement.php
+msgid "No plan"
+msgstr "Kein Plan"
+
+#: library/Topology/ProvidedHook/PlanElement.php
+msgid "This plan is gone"
+msgstr "Diesen Plan gibt es nicht mehr"
+
+#: library/Topology/ProvidedHook/PlanElement.php
+msgid "You may not see this plan"
+msgstr "Keine Berechtigung für diesen Plan"
 
 #: library/Topology/Widget/Editor.php
 msgid "Add"

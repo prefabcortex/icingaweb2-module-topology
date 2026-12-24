@@ -741,10 +741,10 @@ test('the view goes to the collapsed group an item is in', async ({ page }) => {
 });
 
 test('a script opens only what is beside the plan, and nothing in the edit mode', async ({ page }) => {
-  const items = [element(1, { label: 'no page' }), host(3, 'up')];
+  const items = [element(1, { label: 'no page' }), element(2, { label: 'Region', url: '/topology?plan=2' }), host(3, 'up')];
   const open = ids => page.evaluate(ids => ids.forEach(id => window.sample.plan.open(id)), ids);
   await draw(page, items, { buttons: ['sample-watch'] });
-  await open(['element:1', 'element:9', 'element:3']);
+  await open(['element:1', 'element:2', 'element:9', 'element:3']);
   expect(await loaded(page)).toEqual(['/host/3']);
 
   // On a small screen it would take the place of the plan

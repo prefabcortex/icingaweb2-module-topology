@@ -17,7 +17,11 @@ one restricted role stays restricted. A plan can only be created or renamed with
 
 Hosts and services are shown as in Icinga DB Web, so the restrictions of the user's roles apply: an element whose
 host the user may not see has no state, address, values or link. Its box and label stay, a plan shows all its
-elements to everyone who sees it.
+elements to everyone who sees it. The same goes for a plan that is an element of another plan: without the right to
+see it, the element shows neither its name nor its problems.
+
+Who edits a plan sees what is stored in it, also the names of hosts and services their roles hide in Icinga DB Web.
+Their state and values stay hidden.
 
 An extension can put buttons on a plan that do something, like a check. They work for everyone who sees the plan, but
 always with the permissions of the user who clicks, never with those of the user who built the plan.

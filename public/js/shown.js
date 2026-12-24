@@ -111,7 +111,8 @@ define([
                 const shown = current();
                 const url = shown?.data.get(item)?.url;
                 // Nothing that would take the place of the plan
-                if (shown && url && ! shown.container.dataset.edit && ! icinga.ui.hasOnlyOneColumn()) {
+                if (shown && url && ! shown.container.dataset.edit && ! icinga.ui.hasOnlyOneColumn()
+                    && ! Pointer.planUrl(icinga, shown.container, url)) {
                     Pointer.openBeside(icinga, shown.container, url);
                     zoomTo(item);
                 }

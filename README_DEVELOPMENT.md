@@ -43,7 +43,8 @@ curl -s http://127.0.0.1:47380/js/icinga.min.js | head -c 1   # must be ";", not
 * `library/Topology/Label`: what an element, connection or group shows, as data for the JavaScript that draws it
 * `library/Topology/Suggestion`: what the fields suggest while typing
 * `library/Topology/Widget`: turns what was loaded into the HTML of the page around the plan
-* `library/Topology/ProvidedHook`: what the module gives Icinga Web, the database migrations
+* `library/Topology/ProvidedHook`: what the module gives Icinga Web, the database migrations, and what it adds to
+  its own plans the way an extension does: a plan as an element (`PlanElement.php`, drawn by `plantile.js`)
 
 ## JavaScript
 
@@ -112,6 +113,7 @@ For a plan:
 * `pointer.js`: the mouse: clicks, double clicks, highlight
 * `shown.js`: the plan as the scripts of extensions see it, and what they hear after each load: switched buttons and
   changed items
+* `plantile.js`: draws a plan that is an element of another plan, loaded like the script of an extension
 
 For the edit mode:
 
@@ -166,6 +168,7 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 * `lines.spec.js`: the lines, also those beside elements
 * `looks.spec.js`: the looks an extension sets
 * `extension.spec.js`: what the script of an extension can do, with `extension/sample.js` as the extension
+* `plantile.spec.js`: a plan as an element of another plan
 
 A test builds one to three elements or groups with the helpers of `plan.js`, draws them and compares boxes:
 

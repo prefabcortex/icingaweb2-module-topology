@@ -6,6 +6,7 @@ namespace Icinga\Module\Topology\Tests\Plan;
 
 use Icinga\Module\Icingadb\Model\HostState;
 use Icinga\Module\Icingadb\Model\ServiceState;
+use Icinga\Module\Topology\Access\Access;
 use Icinga\Module\Topology\Graph\GraphItem;
 use Icinga\Module\Topology\Hook\V1\ExtensionHook;
 use Icinga\Module\Topology\Hook\V1\FixedReadings;
@@ -90,6 +91,68 @@ final class ProblemsTest extends TestCase
         self::assertSame('unreachable', GraphItem::nameOf($host(1, false)));
         self::assertSame('up', GraphItem::nameOf($host(0, false)));
         self::assertSame('unknown', GraphItem::nameOf((new ServiceState())->setProperties(['soft_state' => 3])));
+    }
+
+    public function testAPlanAddsTheNumbersOfAllPlansBelowIt(): void
+    {
+        // The plan 1 shows 2, that shows 3
+        $sums = $this->added([1 => [1, 0], 2 => [0, 2], 3 => [4, 1]], [1 => [2], 2 => [3]]);
+
+        self::assertSame([1 => [5, 3], 2 => [4, 3], 3 => [4, 1]], $sums);
+    }
+
+    public function testAPlanWithoutProblemsOfItsOwnHasThoseBelowIt(): void
+    {
+        self::assertSame([3 => [4, 1], 1 => [4, 1], 2 => [4, 1]], $this->added([3 => [4, 1]], [1 => [2], 2 => [3]]));
+        self::assertSame([], $this->added([], [1 => [2]]));
+    }
+
+    public function testAPlanReachedOnTwoWaysOrShownTwiceIsAddedOnce(): void
+    {
+        $sums = $this->added([4 => [1, 1]], [1 => [2, 3, 2], 2 => [4], 3 => [4]]);
+
+        self::assertSame([1, 1], $sums[1]);
+    }
+
+    public function testPlansThatShowEachOtherAllHaveTheSameNumbers(): void
+    {
+        $sums = $this->added([1 => [1, 0], 2 => [2, 0], 3 => [0, 3]], [1 => [2], 2 => [3], 3 => [1, 3]]);
+
+        self::assertSame([1 => [3, 3], 2 => [3, 3], 3 => [3, 3]], $sums);
+    }
+
+    public function testAPlanTheUserMayNotSeeAddsNothingNorDoesWhatIsOnlyBelowIt(): void
+    {
+        $counts = [1 => [1, 0], 2 => [2, 0], 3 => [4, 0], 4 => [8, 0]];
+        // The plan 2 is hidden, 4 is also below 3
+        $access = new Access(false, ['Berlin, München, Hamburg']);
+
+        self::assertSame([1, 0], $this->added($counts, [1 => [2], 2 => [3]], $access)[1]);
+        self::assertSame([13, 0], $this->added($counts, [1 => [2, 3], 2 => [4], 3 => [4]], $access)[1]);
+    }
+
+    public function testAPlanThatIsGoneAddsNothing(): void
+    {
+        self::assertSame([1 => [1, 0]], $this->added([1 => [1, 0]], [1 => [99]]));
+    }
+
+    /**
+     * @param array<int, array{int, int}> $counts The critical problems and the warnings of each plan itself
+     * @param array<int, list<int>> $shown The plans each plan shows
+     *
+     * @return array<int, array{int, int}>
+     */
+    private function added(array $counts, array $shown, ?Access $access = null): array
+    {
+        return array_map(
+            fn(array $sum): array => [$sum['critical'], $sum['warning']],
+            Problems::withPlans(
+                array_map(fn(array $own): array => ['critical' => $own[0], 'warning' => $own[1]], $counts),
+                $shown,
+                [1 => 'Berlin', 2 => 'Nürnberg', 3 => 'München', 4 => 'Hamburg'],
+                $access ?? new Access(false)
+            )
+        );
     }
 
     /**

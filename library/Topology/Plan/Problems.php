@@ -9,6 +9,7 @@ use Icinga\Module\Icingadb\Model\HostState;
 use Icinga\Module\Icingadb\Model\Service;
 use Icinga\Module\Icingadb\Model\ServiceState;
 use Icinga\Module\Icingadb\Model\State;
+use Icinga\Module\Topology\Access\Access;
 use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Extension\Extensions;
 use Icinga\Module\Topology\Extension\Settings;
@@ -17,6 +18,7 @@ use Icinga\Module\Topology\Graph\GraphItem;
 use Icinga\Module\Topology\Hook\V1\ExtensionHook;
 use Icinga\Module\Topology\Hook\V1\Readings;
 use Icinga\Module\Topology\Model\Element as ElementModel;
+use Icinga\Module\Topology\ProvidedHook\PlanElement;
 use Icinga\Module\Topology\Tests\Plan\ProblemsTest;
 use ipl\Orm\Model;
 use ipl\Orm\Query;
@@ -26,20 +28,27 @@ use ipl\Stdlib\Filter\Condition;
 
 /**
  * Counts the unhandled problems in each plan: its hosts that are down, their services, and the elements an extension
- * gave the state of a problem. A host counts once per plan.
+ * gave the state of a problem. A host counts once per plan. The plans it shows as elements add theirs.
  *
  * @see ProblemsTest
  */
-final readonly class Problems
+final class Problems
 {
     public const CRITICAL = 'critical';
 
     public const WARNING = 'warning';
 
+    /**
+     * Counted once for a page: for its tabs and for the plans that are elements of its plan
+     *
+     * @var ?array<int, array{critical: int, warning: int}>
+     */
+    private static ?array $counted = null;
+
     public function __construct(
-        private Db $topology,
-        private Objects $objects,
-        private Readings $readings
+        private readonly Db $topology,
+        private readonly Objects $objects,
+        private readonly Readings $readings
     ) {
     }
 
@@ -48,7 +57,7 @@ final readonly class Problems
      * elements of all plans.
      *
      * @param array<int, array{critical: int, warning: int}> $counts By plan id
-     * @param array<int, Element> $elements Those of all plans
+     * @param array<int, Element> $elements Those of all plans, without the plans among them
      * @param array<int, int> $plans The ids of their plans, by the ids of the elements
      * @param array<string, list<ExtensionHook>> $extensions By the name of their module
      * @param array<string, array<string, array<string, mixed>>> $settings See {@see Settings::ofPlan()}
@@ -98,9 +107,59 @@ final readonly class Problems
     }
 
     /**
+     * Adds to each plan the numbers of all plans below it: those it shows as elements, those they show and so on.
+     * Each counts once, so plans can show each other.
+     *
+     * @param array<int, array{critical: int, warning: int}> $counts By plan id
+     * @param array<int, list<int>> $shown The ids of the plans each plan shows
+     * @param array<int, string> $names Of all plans by their ids
+     * @param Access $access A plan the user may not see adds nothing, nor does what is only below it
+     *
+     * @return array<int, array{critical: int, warning: int}>
+     */
+    public static function withPlans(array $counts, array $shown, array $names, Access $access): array
+    {
+        $sums = [];
+        foreach (array_keys($counts + $shown) as $plan) {
+            $below = [$plan => true];
+            $next = [$plan];
+            while ($next !== []) {
+                foreach ($shown[array_pop($next)] ?? [] as $id) {
+                    if (isset($below[$id]) || ! isset($names[$id]) || ! $access->sees($names[$id])) {
+                        continue;
+                    }
+
+                    $below[$id] = true;
+                    $next[] = $id;
+                }
+            }
+
+            $added = array_intersect_key($counts, $below);
+            if ($added === []) {
+                continue;
+            }
+
+            $sums[$plan] = [
+                self::CRITICAL => array_sum(array_column($added, self::CRITICAL)),
+                self::WARNING  => array_sum(array_column($added, self::WARNING))
+            ];
+        }
+
+        return $sums;
+    }
+
+    /**
      * @return array<int, array{critical: int, warning: int}> By plan id, without the plans that have no problem
      */
     public function count(): array
+    {
+        return self::$counted ??= $this->counted();
+    }
+
+    /**
+     * @return array<int, array{critical: int, warning: int}>
+     */
+    private function counted(): array
     {
         $hosts = [];
         $elements = [];
@@ -137,8 +196,23 @@ final readonly class Problems
         }
 
         $settings = Settings::ofPlan($this->topology, new Plan([], $elements, [], []));
+        $isPlan = fn(Element $element): bool => $element->type === 'topology-' . PlanElement::TYPE;
+        $tiles = array_filter($elements, $isPlan);
+        $others = array_diff_key($elements, $tiles);
+        $counts = self::withElements($counts, $others, $plans, Extensions::all(), $settings, $this->readings);
+        $shown = [];
+        foreach (array_keys($tiles) as $id) {
+            $plan = PlanElement::target($settings['topology'][ElementNode::id($id)] ?? []);
+            if ($plan === null) {
+                continue;
+            }
 
-        return self::withElements($counts, $elements, $plans, Extensions::all(), $settings, $this->readings);
+            $shown[$plans[$id]][] = $plan;
+        }
+
+        return $shown === []
+            ? $counts
+            : self::withPlans($counts, $shown, (new StoredPlans())->names(), Access::ofUser());
     }
 
     /**

@@ -50,6 +50,21 @@ define([
     }
 
     /**
+     * The URL as one of a plan of the module, null if it is none. A plan opens in place of the plan that is shown.
+     *
+     * @param {IcingaApp} icinga
+     * @param {HTMLElement} container
+     * @param {string|undefined} url
+     * @return {?URL}
+     */
+    function planUrl(icinga, container, url)
+    {
+        const shown = icinga.utils.parseUrl($(container).closest('.container').data('icingaUrl') || '');
+
+        return url && icinga.utils.parseUrl(url).path === shown.path ? new URL(url, location.origin) : null;
+    }
+
+    /**
      * Closes the column beside the plan
      *
      * @param {IcingaApp} icinga
@@ -188,7 +203,12 @@ define([
             } else if (target === cy || target.isParent()) {
                 close(topology.icinga, container);
             } else if (! edit) {
-                zoomTo(cy, target);
+                const plan = planUrl(topology.icinga, container, target.data('url'));
+                if (plan) {
+                    topology.load(container, plan);
+                } else {
+                    zoomTo(cy, target);
+                }
             }
         });
 
@@ -281,6 +301,12 @@ define([
                 return;
             }
 
+            const plan = planUrl(topology.icinga, container, url);
+            if (plan) {
+                topology.load(container, plan);
+                return;
+            }
+
             if (isOpen(topology.icinga, url)) {
                 close(topology.icinga, container);
                 return;
@@ -320,5 +346,5 @@ define([
         Tip.watch(topology, container, cy, at);
     }
 
-    return { close, zoomTo, openBeside, pointer };
+    return { planUrl, close, zoomTo, openBeside, pointer };
 });

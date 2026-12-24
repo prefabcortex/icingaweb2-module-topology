@@ -5,12 +5,14 @@ browser, everyone sees them as tabs.
 
 ## Features
 
-* Any number of plans, each one a tab with the number of its unhandled problems
+* Any number of plans, each one a tab with the number of its unhandled problems, together with those
+  of the plans it shows as elements
 * Elements with the state of their host, optionally its address, and the performance data of any services, optionally
   as a trend
 * Shapes: box, junction (a diamond where lines meet), ellipse, hexagon, diamond, cloud, database, queue, stack, shield,
   document or virtual (a box with a dashed border)
 * Connections colored by a service, with performance data and optionally a trend
+* A plan as an element of another plan, with its problems as on its tab: for an overview of all sites
 * Groups, also in other groups. A collapsed group is a tile in the worst state of what is in it.
 * View options: worst state, focus on problems, highlight, line style, direction
 * A tooltip with the state in words, since when, the output of the check and the services with a problem

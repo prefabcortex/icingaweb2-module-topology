@@ -2,7 +2,9 @@
 
 Open Topology in the menu. Each plan is a tab, the `+` tab adds one. A tab has the number of the unhandled problems of
 its plan, red for critical and down, yellow for warning, unknown and unreachable: its hosts, their services, and
-once each other element with a problem, like a gauge.
+once each other element with a problem, like a host group or a gauge. The numbers of every plan that is an element of
+this one are added, also those of the plans below that, each plan once and without the plans you may not see and what
+is only below them.
 
 Click an element to zoom to it, double click it to open its host or service. A double click on an empty spot fits
 the plan into the view. The button in the header of a group collapses it to a tile in the worst state of what is in
@@ -27,6 +29,9 @@ The plan does not load again by itself while you edit.
 * Choose a host group and drag "All hosts as a group" from the top of the list onto the plan: it adds a group
   named like the host group with an element for each of its hosts, up to 50. Hosts that are on the plan already
   are added as well.
+* Drag Plan onto the plan to add another plan as an element, and choose which one in its properties. It shows the
+  name of that plan and its problems as on its tab, and a click on it opens that plan. So one plan can be the
+  overview of the others, like one per site. Who may not see that plan sees an empty box instead.
 * Drag an element, or a group by its header, to move it. It snaps in line with the others, first with those it is
   connected to, so that the line gets straight. Drop it into another group to move it there. It stays in its own
   group when dropped outside of it, that grows instead.

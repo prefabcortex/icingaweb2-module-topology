@@ -652,8 +652,8 @@ Both get the plan:
 | `open(id)` | Zooms to the item and opens its page beside the plan, like a double click |
 | `close()` | Closes what is open beside the plan |
 
-`open()` does nothing if the item has no page to open, if that would take the place of the plan, like on a small
-screen, and in the edit mode.
+`open()` does nothing if the item has no page to open, if that would take the place of the plan, like another plan or on
+a small screen, and in the edit mode.
 
 A script gets the [settings](#fields-and-settings) of the plan as its `content`, from the item of the plan in
 `decorate()`:

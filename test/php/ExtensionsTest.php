@@ -23,6 +23,7 @@ use Icinga\Module\Topology\Plan\Connection;
 use Icinga\Module\Topology\Plan\Element;
 use Icinga\Module\Topology\Plan\Group;
 use Icinga\Module\Topology\Plan\Plan;
+use Icinga\Module\Topology\ProvidedHook\PlanElement;
 use ipl\Web\Url;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -439,10 +440,11 @@ final class ExtensionsTest extends TestCase
                 throw new RuntimeException('Broken');
             }
         };
-        $extensions = ['mine' => [$notes], 'bad' => [$fails]];
+        $extensions = ['mine' => [$notes, new PlanElement()], 'bad' => [$fails]];
 
         $types = Extensions::types($extensions);
-        self::assertSame(['mine-note'], array_keys($types));
+        // A module can provide several hooks
+        self::assertSame(['mine-note', 'mine-plan'], array_keys($types));
         self::assertSame('Note', $types['mine-note']->label);
         self::assertSame(
             ['mine-router' => 'Router', 'mine-switch' => 'Switch'],

@@ -5,6 +5,7 @@
  * @typedef {{icinga: IcingaApp, plans: Map<HTMLElement, cytoscape.Core>, shown: Map<HTMLElement, Shown>, editor: ?EditMode,
  *     acting: Set<string>, hovered: ?string, resting: ?Resting, before: ?Before, drawn: (element: Element) => ?cytoscape.Core, forget: () => void,
  *     show: (container: HTMLElement, url: URL) => void,
+ *     load: (container: HTMLElement, url: URL) => void,
  *     submit: (container: HTMLElement, form: HTMLFormElement, fields: Fields, save: () => void, url?: URL) => void,
  *     send: (container: HTMLElement, form: HTMLFormElement, fields: Fields) => Promise<void>}} TopologyApp
  */

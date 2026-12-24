@@ -227,7 +227,7 @@ interface TopologyPlan {
     fit(): void;
     /**
      * Zooms to the item and opens its page beside the plan, like a double click. Without a page beside the plan it
-     * does nothing: if the item has none, in the edit mode and on a small screen.
+     * does nothing: if the item has none, if it is another plan, in the edit mode and on a small screen.
      */
     open(id: string): void;
     /** Closes what is open beside the plan */
