@@ -1,7 +1,7 @@
 /**
  * What can be hooked into, see TopologyExtension in extension.d.ts
  *
- * @typedef {'data'|'drawn'|'click'} HookName
+ * @typedef {'data'|'drawn'|'click'|'button'|'change'} HookName
  */
 
 define(["./shapes"], function (SHAPES) {
@@ -26,7 +26,7 @@ define(["./shapes"], function (SHAPES) {
     const types = new Map();
 
     /** @type {Record<HookName, ((...args: any[]) => unknown)[]>} */
-    const hooks = { data: [], drawn: [], click: [] };
+    const hooks = { data: [], drawn: [], click: [], button: [], change: [] };
 
     // The scripts that were asked, each is called once
     /** @type {Set<string>} */
@@ -135,7 +135,15 @@ define(["./shapes"], function (SHAPES) {
                     throw new TypeError(`"${name}" is nothing to hook into`);
                 }
 
-                hooks[name].push(hook);
+                // Each knows only its own buttons, by the names it gave them
+                const call = /** @type {(...args: any[]) => unknown} */ (hook);
+                /** @type {Object<string, (...args: any[]) => unknown>} */
+                const own = {
+                    button: (button, on, planFor) => button.startsWith(`${module}-`)
+                        && call(button.slice(module.length + 1), on, planFor(module)),
+                    change: (changes, added, planFor) => call(changes, planFor(module), added)
+                };
+                hooks[name].push(own[name] ?? call);
             }
         };
     }

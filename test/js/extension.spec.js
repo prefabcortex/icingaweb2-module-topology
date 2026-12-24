@@ -415,6 +415,280 @@ test('a hook hears a click and can take it', async ({ page }) => {
   expect(await page.evaluate(() => window.sample.clicks)).toEqual(['element:1', 'element:2']);
 });
 
+// Icinga loads the plan again: a new container takes the place of the old one
+const reload = (page, elements, { buttons = ['sample-watch'], plan = '1', contents = {} } = {}) => page.evaluate(data => {
+  const old = cy.container();
+  const fresh = old.cloneNode();
+  Object.assign(fresh.dataset, data);
+  old.replaceWith(fresh);
+  const page = document.querySelector('#col1');
+  window.topology.render(page);
+  window.cy = window.topology.plans.get(fresh);
+
+  // The scripts are told once it is laid out
+  return new Promise(resolve => {
+    const wait = () => (window.topology.shown.get(page).container === fresh ? resolve() : setTimeout(wait, 10));
+    wait();
+  });
+}, { elements: JSON.stringify(elements), buttons: JSON.stringify(buttons), contents: JSON.stringify(contents), plan });
+const fine = { problems: 0, worst: null };
+const sample = (page, name) => page.evaluate(name => window.sample[name], name);
+const host = (id, state, more = {}) => element(id, {
+  label: `web0${id}`, url: `/host/${id}`, state, problems: state === 'down' ? ['down'] : undefined, ...more
+});
+const apart = { positions: { 'element:1': at(0, 0), 'element:2': at(3000, 0) } };
+// How far something is from the middle of the view once it stands still
+const off = (page, id) => page.evaluate(id => {
+  const { x, y } = cy.getElementById(id).renderedPosition();
+
+  return cy.animated() ? Infinity : Math.round(Math.hypot(x - cy.width() / 2, y - cy.height() / 2));
+}, id);
+const whole = page => page.evaluate(() => {
+  const { x1, y1, x2, y2 } = cy.elements().renderedBoundingBox();
+
+  return ! cy.animated() && x1 >= 0 && y1 >= 0 && x2 <= cy.width() && y2 <= cy.height();
+});
+
+test('the view gets where it was going when the plan loads again on its way', async ({ page }) => {
+  const items = [host(1, 'up'), host(2, 'up')];
+  // Loads the plan again 100 ms after the view has started to move, which takes 300 ms
+  const reloaded = async () => {
+    await page.waitForFunction(() => cy.animated());
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => cy.animated())).toBe(true);
+    await reload(page, items);
+  };
+  const click = async () => {
+    await draw(page, items, { ...apart, buttons: ['sample-watch'] });
+    const { left, top, width, height } = await frame(page, 'element:2');
+    await page.mouse.click(left + width / 2, top + height / 2);
+  };
+  const there = async () => {
+    await expect.poll(() => off(page, 'element:2')).toBeLessThan(2);
+
+    return page.evaluate(() => cy.zoom());
+  };
+  await click();
+  const zoom = await there();
+  await click();
+  await reloaded();
+  expect(await there()).toBeCloseTo(zoom);
+
+  await page.click('.topology-fit');
+  await reloaded();
+  await expect.poll(() => whole(page)).toBe(true);
+  // Once it is there, the next load keeps where the user moves it
+  const pan = await page.evaluate(() => {
+    cy.panBy({ x: 40, y: 0 });
+
+    return cy.pan();
+  });
+  await reload(page, items);
+  expect(await page.evaluate(() => cy.pan())).toEqual(pan);
+});
+
+test('a script hears its button when the plan is shown and when it is switched, not on each load', async ({ page }) => {
+  const items = [host(1, 'up')];
+  await draw(page, items, { buttons: ['sample-watch', 'other-watch'] });
+  expect(await sample(page, 'buttons')).toEqual([['watch', true]]);
+
+  await reload(page, items);
+  expect(await sample(page, 'buttons')).toHaveLength(1);
+  await reload(page, items, { buttons: [] });
+  expect(await sample(page, 'buttons')).toEqual([['watch', true], ['watch', false]]);
+  // Another plan starts anew
+  await reload(page, items);
+  await reload(page, items, { plan: '2' });
+  expect((await sample(page, 'buttons')).slice(2)).toEqual([['watch', true], ['watch', true]]);
+});
+
+test('a script sees the items of the plan with their states, also those in a collapsed group', async ({ page }) => {
+  await draw(page, [
+    group(1, { label: 'DMZ' }), host(1, 'down', { parent: 1, handled: true, problems: undefined }),
+    element(2, { label: 'db01' }), connection(1, 'element:1', 'element:2', { label: 'sql', state: 'ok' })
+  ], { collapse: [1], buttons: ['sample-watch'] });
+
+  expect(await page.evaluate(() => window.sample.plan.items)).toEqual([
+    { id: 'group:1', kind: 'group', label: 'DMZ', state: undefined, handled: false, ...fine },
+    { id: 'element:1', kind: 'element', label: 'web01', state: 'down', handled: true, ...fine },
+    { id: 'element:2', kind: 'element', label: 'db01', state: undefined, handled: false, ...fine },
+    { id: 'connection:1', kind: 'connection', label: 'sql', state: 'ok', handled: false, ...fine }
+  ]);
+});
+
+test('an item has its problems nobody handles and the worst of them, a group those of its elements', async ({ page }) => {
+  const items = worst => [
+    group(1, { label: 'All' }), group(2, { label: 'DMZ', parent: 1 }),
+    host(1, worst ? 'critical' : 'up', { parent: 2, services: { ok: 3, critical: 1, warning: 2, 'unknown-handled': 4 } }),
+    host(2, 'down', { parent: 1, services: { 'critical-handled': 1 } }),
+    element(3, { label: 'dial', type: 'sample-card', state: 'warning', problems: ['warning'] }),
+    connection(1, 'element:1', 'element:3', { label: 'sql', state: 'critical', problems: ['critical'] })
+  ];
+  const problems = () => page.evaluate(() => window.sample.plan.items.map(item => [item.id, item.problems, item.worst]));
+  const expected = [
+    ['group:1', 4, 'down'], ['group:2', 3, 'critical'], ['element:1', 3, 'critical'], ['element:2', 1, 'down'],
+    ['element:3', 1, 'warning'], ['connection:1', 1, 'critical']
+  ];
+  await draw(page, items(false), { buttons: ['sample-watch'] });
+  expect(await problems()).toEqual(expected);
+
+  // "Worst state" colors the host by its service, that changes only the state
+  await reload(page, items(true));
+  expect(await problems()).toEqual(expected);
+  const [changes] = await sample(page, 'changes');
+  expect(changes.map(({ from, to }) => [to.id, from.state, to.state])).toEqual([['element:1', 'up', 'critical']]);
+});
+
+test('one more problem of an item, or a worse one, is a change', async ({ page }) => {
+  const services = (state, count) => [host(1, 'critical', { services: { [state]: count } })];
+  await draw(page, services('critical', 1));
+  await reload(page, services('critical', 2));
+  await reload(page, services('unknown', 2));
+  const changes = (await sample(page, 'changes')).map(([{ from, to }]) => [from, to].map(item => [item.problems, item.worst]));
+
+  expect(changes).toEqual([[[1, 'critical'], [2, 'critical']], [[2, 'critical'], [2, 'unknown']]]);
+});
+
+test('a script asks whether a button of its own is on', async ({ page }) => {
+  await draw(page, [host(1, 'up')], { buttons: ['sample-watch', 'other-tv'] });
+  const on = () => page.evaluate(() => ['watch', 'tv', 'other-tv'].map(name => window.sample.plan.isOn(name)));
+  expect(await on()).toEqual([true, false, false]);
+
+  await reload(page, [host(1, 'up')], { buttons: ['other-tv'] });
+  expect(await on()).toEqual([false, false, false]);
+});
+
+test('a script reads what its extension gave the plan, not what others did', async ({ page }) => {
+  const items = [host(1, 'up')];
+  const content = () => page.evaluate(() => window.sample.plan.content);
+  await draw(page, items, { buttons: ['sample-watch'], contents: { sample: { seconds: 5 }, other: { seconds: 9 } } });
+  expect(await content()).toEqual({ seconds: 5 });
+
+  // As it is after each load
+  await reload(page, items, { contents: { sample: { seconds: 7 } } });
+  expect(await content()).toEqual({ seconds: 7 });
+  await reload(page, items, { contents: { other: { seconds: 9 } } });
+  expect(await content()).toEqual({});
+});
+
+test('a script hears which items have another state, not at first', async ({ page }) => {
+  await draw(page, [host(1, 'down'), host(2, 'up')]);
+  await reload(page, [host(1, 'down'), host(2, 'up')]);
+  expect(await sample(page, 'changes')).toEqual([]);
+
+  await reload(page, [host(1, 'down', { handled: true, problems: undefined }), host(2, 'down'), host(3, 'down')]);
+  const [changes, ...more] = await sample(page, 'changes');
+  expect(more).toEqual([]);
+  expect(changes).toMatchObject([
+    { from: { id: 'element:1', state: 'down', handled: false }, to: { state: 'down', handled: true } },
+    { from: { id: 'element:2', state: 'up' }, to: { id: 'element:2', state: 'down', handled: false } }
+  ]);
+  // What another plan has is no change
+  await reload(page, [host(1, 'up')], { plan: '2' });
+  expect(await sample(page, 'changes')).toHaveLength(1);
+});
+
+test('a script hears which items are new on the plan, also when nothing else changed', async ({ page }) => {
+  const added = async () => (await sample(page, 'added')).map(items => items.map(({ id, problems }) => [id, problems]));
+  await draw(page, [host(1, 'up')]);
+  expect(await added()).toEqual([]);
+
+  await reload(page, [host(1, 'up'), host(2, 'down')]);
+  expect(await sample(page, 'changes')).toEqual([[]]);
+  expect(await added()).toEqual([[['element:2', 1]]]);
+
+  // The one that is gone is not told, and back it is new again
+  await reload(page, [host(1, 'up')]);
+  expect(await added()).toHaveLength(1);
+  await reload(page, [host(1, 'down'), host(2, 'up')]);
+  expect((await sample(page, 'changes'))[1]).toMatchObject([{ to: { id: 'element:1' } }]);
+  expect((await added())[1]).toEqual([['element:2', 0]]);
+
+  // All of another plan is new to it, that is no news
+  await reload(page, [host(3, 'down')], { plan: '2' });
+  expect(await added()).toHaveLength(2);
+});
+
+test('a script goes to a problem, opens it beside the plan and shows the whole plan again', async ({ page }) => {
+  await draw(page, [host(1, 'up'), host(2, 'up')], { ...apart, buttons: ['sample-watch'] });
+  await reload(page, [host(1, 'up'), host(2, 'down')]);
+  await expect.poll(() => off(page, 'element:2')).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => cy.zoom())).toBeGreaterThan(1);
+  expect(await loaded(page)).toEqual(['/host/2']);
+  expect(await whole(page)).toBe(false);
+
+  await reload(page, [host(1, 'up'), host(2, 'up')]);
+  await expect.poll(() => whole(page)).toBe(true);
+  expect(await page.evaluate(() => window.closings)).toBe(1);
+});
+
+test('a script does nothing with the view while its button is off', async ({ page }) => {
+  await draw(page, [host(1, 'up'), host(2, 'up')], apart);
+  await reload(page, [host(1, 'up'), host(2, 'down')], { buttons: [] });
+
+  expect(await sample(page, 'changes')).toHaveLength(1);
+  expect(await page.evaluate(() => cy.animated())).toBe(false);
+  expect(await loaded(page)).toEqual([]);
+});
+
+test('the view goes to the collapsed group an item is in', async ({ page }) => {
+  await draw(page, [group(1, { label: 'DMZ' }), host(1, 'up', { parent: 1 }), host(2, 'up')], {
+    positions: { ...apart.positions, 'group:1': at(0, 0) }, collapse: [1], buttons: ['sample-watch']
+  });
+  await page.evaluate(() => window.sample.plan.zoomTo('element:1'));
+
+  // The middle of a tile is that of its frame and its badges
+  await expect.poll(() => off(page, 'group:1')).toBeLessThan(40);
+});
+
+test('a script opens only what is beside the plan, and nothing in the edit mode', async ({ page }) => {
+  const items = [element(1, { label: 'no page' }), host(3, 'up')];
+  const open = ids => page.evaluate(ids => ids.forEach(id => window.sample.plan.open(id)), ids);
+  await draw(page, items, { buttons: ['sample-watch'] });
+  await open(['element:1', 'element:9', 'element:3']);
+  expect(await loaded(page)).toEqual(['/host/3']);
+
+  // On a small screen it would take the place of the plan
+  await page.evaluate(() => {
+    window.icinga.ui.hasOnlyOneColumn = () => true;
+  });
+  await open(['element:3']);
+  expect(await loaded(page)).toHaveLength(1);
+
+  await draw(page, items, { edit: true, buttons: ['sample-watch'] });
+  await open(['element:3']);
+  expect(await loaded(page)).not.toContain('/host/3');
+});
+
+test('the plan a script has kept does nothing once the user left it', async ({ page }) => {
+  await draw(page, [host(1, 'up'), host(2, 'up')], { ...apart, buttons: ['sample-watch'] });
+  await page.evaluate(() => {
+    window.kept = window.sample.plan;
+  });
+  await reload(page, [host(1, 'up'), host(2, 'up')], { plan: '2' });
+  await page.evaluate(() => {
+    window.kept.zoomTo('element:2');
+    window.kept.open('element:2');
+    window.kept.fit();
+    window.kept.close();
+  });
+
+  expect(await page.evaluate(() => [window.kept.items, cy.animated(), window.closings])).toEqual([[], false, 0]);
+  expect(await loaded(page)).toEqual([]);
+});
+
+test('a hook that throws at a change does not stop the plan', async ({ page }) => {
+  const logged = errors(page);
+  const named = state => host(1, state, { label: 'change throws' });
+  await draw(page, [named('up')]);
+  await reload(page, [named('down')]);
+  await reload(page, [named('up')]);
+
+  expect((await node(page, 'element:1')).found).toBe(true);
+  expect(await sample(page, 'changes')).toHaveLength(2);
+  expect(logged.filter(text => text.includes('hook change'))).toHaveLength(1);
+});
+
 test('a script that is not there is reported, the plan is drawn', async ({ page }) => {
   const logged = errors(page);
   await draw(page, [element(1, { label: 'web01' })], { scripts: ['sample/sample', 'gone/script'] });

@@ -9,6 +9,7 @@ use Icinga\Application\Icinga;
 use Icinga\Application\Logger;
 use Icinga\Module\Topology\Graph\GraphItem;
 use Icinga\Module\Topology\Hook\V1\Action;
+use Icinga\Module\Topology\Hook\V1\Button;
 use Icinga\Module\Topology\Hook\V1\ElementType;
 use Icinga\Module\Topology\Hook\V1\ExtensionHook;
 use Icinga\Module\Topology\Hook\V1\Item;
@@ -109,6 +110,31 @@ final class Extensions
     }
 
     /**
+     * The buttons of all extensions
+     *
+     * @param array<string, list<ExtensionHook>> $extensions By the name of their module
+     *
+     * @return array<string, Button> By their parameters in the URL, like "mymodule-watch"
+     */
+    public static function buttons(array $extensions): array
+    {
+        $buttons = [];
+        foreach ($extensions as $module => $hooks) {
+            foreach ($hooks as $hook) {
+                foreach (self::ask($module, $hook->buttons(...)) ?? [] as $button) {
+                    if (! $button instanceof Button) {
+                        continue;
+                    }
+
+                    $buttons["$module-$button->name"] = $button;
+                }
+            }
+        }
+
+        return $buttons;
+    }
+
+    /**
      * The scripts of all extensions
      *
      * @param array<string, list<ExtensionHook>> $extensions By the name of their module
@@ -166,8 +192,8 @@ final class Extensions
      * @param array<string, GraphItem> $items By their names in the plan
      * @param array<string, array<string, array<string, mixed>>> $settings See {@see Settings::ofPlan()}
      *
-     * @return array{failed: list<string>, actions: list<Action>} The modules that failed, the plan is drawn without
-     *     them, and the actions of the plan itself
+     * @return array{failed: list<string>, actions: list<Action>, contents: array<string, object>} The modules that
+     *     failed, the plan is drawn without them, the actions of the plan itself, and its content by module
      */
     public static function decorate(
         array $extensions,
@@ -178,6 +204,7 @@ final class Extensions
     ): array {
         $failed = [];
         $actions = [];
+        $contents = [];
         foreach ($extensions as $module => $hooks) {
             $seen = self::items($plan, $items, $settings[$module] ?? []);
             try {
@@ -195,6 +222,9 @@ final class Extensions
                 $added = $item->added();
                 if ($item->kind === Kind::Plan) {
                     $actions = [...$actions, ...$added['actions']];
+                    if ($added['content'] !== null) {
+                        $contents[$module] = (object) $added['content'];
+                    }
 
                     continue;
                 }
@@ -210,7 +240,7 @@ final class Extensions
             }
         }
 
-        return ['failed' => $failed, 'actions' => $actions];
+        return ['failed' => $failed, 'actions' => $actions, 'contents' => $contents];
     }
 
     /**

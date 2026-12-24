@@ -65,6 +65,7 @@ final class ElementNode extends GraphItem
             'bare'     => $type?->framed === false ? true : null,
             'steady'   => $type?->fades === false ? true : null,
             ...$colored,
+            'problem'  => self::problem($state),
             'tip'      => $host instanceof Host ? Tip::ofHost($host, $element->label, $problems) : null,
             'url'      => $host instanceof Host ? Links::host($host)->getAbsoluteUrl() : null,
             'services' => $this->serviceStates($summary),

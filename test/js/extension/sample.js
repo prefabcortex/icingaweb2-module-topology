@@ -4,7 +4,8 @@ define(function () {
     "use strict";
 
     return function (topology) {
-        window.sample = { version: topology.version, painted: [], data: [], drawn: 0, clicks: [] };
+        window.sample = { version: topology.version, painted: [], data: [], drawn: 0, clicks: [], buttons: [], changes: [],
+            added: [] };
 
         // A card that shows its text, as big as the user made it or as its text needs
         topology.type('card', {
@@ -97,6 +98,29 @@ define(function () {
             window.sample.clicks.push(clicked.id);
 
             return clicked.data.label?.title === 'mine';
+        });
+
+        // While its button is on, the view goes to what gets a problem and back when that is gone
+        topology.on('button', (name, on, plan) => {
+            window.sample.buttons.push([name, on]);
+            window.sample.plan = plan;
+        });
+        topology.on('change', (changes, plan, added) => {
+            window.sample.changes.push(changes);
+            window.sample.added.push(added);
+            if (changes.some(({ to }) => to.label === 'change throws')) {
+                throw new Error('change fails');
+            }
+
+            if (plan.isOn('watch')) {
+                const problem = plan.items.find(({ problems }) => problems > 0);
+                if (problem) {
+                    plan.open(problem.id);
+                } else {
+                    plan.close();
+                    plan.fit();
+                }
+            }
         });
     };
 });

@@ -39,6 +39,7 @@ final class ConnectionEdge extends GraphItem
                 ? null
                 : new Label($connection->label, null, $table, $curves, $connection->trend),
             ...self::state($state),
+            'problem'  => self::problem($state),
             'tip'      => ! $service instanceof Service || $host === null ? null : Tip::ofService($service, $host),
             'url'      => ! $service instanceof Service || $host === null
                 ? null

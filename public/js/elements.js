@@ -2,6 +2,7 @@
  * One item of a plan as the server sends it, see library/Topology/Graph. The scripts add the last nine, and
  * those of the looks, see Looks.apply().
  * type, content, sized, bare, steady: of an element of a type of an extension, see ElementNode.php.
+ * problems: the states of its host, its service and those an extension gave it that are a problem nobody handles.
  * tip: what its tooltip says about its host or service, see Tip.php.
  * rows, badges, tips, actions: what the extensions add, see Item.php.
  * expand: the room around its frame that is drawn on, as top, right, bottom and left.
@@ -10,7 +11,7 @@
  *
  * @typedef {{label: string, url: string, icon?: string}} ActionData
  * @typedef {{id: string, parent?: string, source?: string, target?: string, label?: LabelData, above?: AboveData,
- *     state?: string, severity?: number, handled?: true, tip?: TipData, url?: string,
+ *     state?: string, severity?: number, handled?: true, problems?: string[], tip?: TipData, url?: string,
  *     services?: Object<string, number>, type?: string, content?: Object<string, unknown>, sized?: true, bare?: true,
  *     steady?: true, rows?: {name: string, value: string}[], badges?: {text: string, color: string}[],
  *     tips?: {name: string, value: string}[], actions?: ActionData[], look?: LookData,

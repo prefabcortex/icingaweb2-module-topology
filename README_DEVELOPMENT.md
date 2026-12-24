@@ -106,6 +106,8 @@ For a plan:
 * `tip.js`: the tooltip of what the mouse rests on
 * `collapse.js`: collapsing and expanding a group
 * `pointer.js`: the mouse: clicks, double clicks, highlight
+* `shown.js`: the plan as the scripts of extensions see it, and what they hear after each load: switched buttons and
+  changed items
 
 For the edit mode:
 

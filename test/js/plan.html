@@ -59,6 +59,7 @@
 
     window.sent = [];
     window.loaded = [];
+    window.closings = 0;
     window.notices = [];
     window.fetch = (url, { body }) => {
       window.sent.push({ url, fields: Object.fromEntries(body) });
@@ -80,7 +81,8 @@
         },
         getLinkTargetFor: () => $('#col1')
       },
-      ui: { isOneColLayout: () => false, layout1col() {} },
+      // One column that never opens or closes, layout1col() records that it was asked
+      ui: { isOneColLayout: () => false, hasOnlyOneColumn: () => false, layout1col: () => window.closings++ },
       history: { pushCurrentState() {} },
       utils: {
         parseUrl: url => {
@@ -124,6 +126,7 @@
   <script src="../../public/js/tip.js"></script>
   <script src="../../public/js/collapse.js"></script>
   <script src="../../public/js/pointer.js"></script>
+  <script src="../../public/js/shown.js"></script>
   <script src="../../public/js/topology.js"></script>
   <!-- An extension, as ScriptController sends its script with those of the plan -->
   <script src="extension/sample.js" data-module="sample"></script>

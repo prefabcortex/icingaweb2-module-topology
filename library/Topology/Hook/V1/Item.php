@@ -136,8 +136,8 @@ final class Item
     }
 
     /**
-     * What an element of a type of the extension shows. The script of the type gets it as it is, see
-     * doc/04-Extending.md. Ignored for anything else.
+     * What an element of a type of the extension shows, or what the scripts of the extension need to know of the plan.
+     * They get it as it is, see doc/04-Extending.md. Ignored for anything else.
      *
      * @param array<string, mixed> $content Must fit into JSON
      */

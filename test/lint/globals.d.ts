@@ -17,7 +17,7 @@ interface IcingaApp {
         parseUrl(url: string): { path: string, params: unknown[] },
         arraysEqual(a: unknown[], b: unknown[]): boolean
     };
-    ui: { isOneColLayout(): boolean, layout1col(): void };
+    ui: { isOneColLayout(): boolean, hasOnlyOneColumn(): boolean, layout1col(): void };
     history: { pushCurrentState(): void };
     loader: {
         requests: Record<string, { autosubmit?: boolean, state(): string, always(run: () => void): unknown } | undefined>,

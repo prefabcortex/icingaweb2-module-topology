@@ -73,8 +73,14 @@ final class IndexController extends Controller
         $plan = Plan::load($db, $model->id, $model->name);
         $extensions = Extensions::all();
         $types = Extensions::types($extensions);
+        // Not in the edit mode, it shows only what is saved
+        $buttons = $edit ? [] : Extensions::buttons($extensions);
+        $on = array_values(array_filter(
+            array_keys($buttons),
+            fn(string $name): bool => (bool) $this->params->get($name)
+        ));
 
-        $this->addControl(new PlanControls($plan, $view, $saved, $url, $editable, $edit));
+        $this->addControl(new PlanControls($plan, $view, $saved, $url, $editable, $edit, $buttons, $on));
         if ($edit) {
             $this->addContent(new Editor($db, $objects, $model->id, $plan, $view, $types));
         } else {
@@ -93,7 +99,7 @@ final class IndexController extends Controller
         $readings->add($states->services);
 
         $items = Graph::of($plan, $states, $types);
-        $added = $extensions === [] ? ['failed' => [], 'actions' => []] : Extensions::decorate(
+        $added = $extensions === [] ? ['failed' => [], 'actions' => [], 'contents' => []] : Extensions::decorate(
             $extensions,
             $plan,
             $items,
@@ -117,7 +123,9 @@ final class IndexController extends Controller
             $saved,
             $edit,
             $added['actions'],
-            Extensions::scriptNames(Extensions::scripts($extensions))
+            Extensions::scriptNames(Extensions::scripts($extensions)),
+            $on,
+            $added['contents']
         ));
     }
 

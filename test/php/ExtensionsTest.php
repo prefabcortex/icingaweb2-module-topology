@@ -8,6 +8,7 @@ use Icinga\Module\Topology\Extension\Extensions;
 use Icinga\Module\Topology\Graph\GraphItem;
 use Icinga\Module\Topology\Graph\GroupNode;
 use Icinga\Module\Topology\Hook\V1\Action;
+use Icinga\Module\Topology\Hook\V1\Button;
 use Icinga\Module\Topology\Hook\V1\Color;
 use Icinga\Module\Topology\Hook\V1\ElementType;
 use Icinga\Module\Topology\Hook\V1\ExtensionHook;
@@ -54,7 +55,7 @@ final class ExtensionsTest extends TestCase
         $settings['mine']['plan:9'] = ['c' => 3];
         $added = Extensions::decorate(['mine' => [$seen]], $this->plan(), $this->items(), $settings, $this->readings());
 
-        self::assertSame(['failed' => [], 'actions' => []], $added);
+        self::assertSame(['failed' => [], 'actions' => [], 'contents' => []], $added);
         self::assertSame(
             ['plan:9', 'group:2', 'element:1', 'element:3', 'connection:5'],
             array_map(fn(Item $item): string => $item->key(), $seen->seen())
@@ -226,7 +227,7 @@ final class ExtensionsTest extends TestCase
         };
 
         $items = $this->items();
-        Extensions::decorate(
+        $added = Extensions::decorate(
             ['mine' => [$extension('mine')], 'other' => [$extension('other')]],
             $this->plan(),
             $items,
@@ -234,13 +235,19 @@ final class ExtensionsTest extends TestCase
             $this->readings()
         );
 
+        // That of the plan is for the scripts of each extension
+        self::assertSame(
+            '{"mine":{"text":"mine"},"other":{"text":"other"}}',
+            json_encode($added['contents'])
+        );
         self::assertSame('{"text":"mine"}', json_encode($items['element:3']->jsonSerialize()['data']['content']));
         self::assertArrayNotHasKey('content', $items['element:1']->jsonSerialize()['data']);
         self::assertArrayNotHasKey('content', $items['group:2']->jsonSerialize()['data']);
 
         // Nothing to show is still an object for the script
         $items = $this->items();
-        Extensions::decorate(['mine' => [$extension('')]], $this->plan(), $items, [], $this->readings());
+        $added = Extensions::decorate(['mine' => [$extension('')]], $this->plan(), $items, [], $this->readings());
+        self::assertSame('{"mine":{}}', json_encode($added['contents']));
         self::assertSame('{}', json_encode($items['element:3']->jsonSerialize()['data']['content']));
     }
 
@@ -276,9 +283,11 @@ final class ExtensionsTest extends TestCase
         $own = $items['element:3']->jsonSerialize()['data'];
         self::assertSame('critical', $own['state']);
         self::assertArrayNotHasKey('handled', $own);
+        self::assertSame(['critical'], $own['problems']);
         // An element of the module keeps the state of its host
         $other = $items['element:1']->jsonSerialize()['data'];
         self::assertSame('down', $other['state']);
+        self::assertArrayNotHasKey('problems', $other);
 
         // A handled problem is less bad than one nobody handles, and what is fine is no problem
         $severity = function (string $state, bool $handled) use ($extension): mixed {
@@ -374,6 +383,35 @@ final class ExtensionsTest extends TestCase
         );
     }
 
+    public function testTheButtonsOfTheExtensionsAreNamedAfterTheirModule(): void
+    {
+        $tv = new class extends ExtensionHook {
+            /**
+             * @return list<Button>
+             */
+            public function buttons(): array
+            {
+                return [new Button('tv', 'Follow the problems', 'tv'), new Button('legend', 'Legend')];
+            }
+        };
+        $fails = new class extends ExtensionHook {
+            /**
+             * @return list<Button>
+             */
+            public function buttons(): array
+            {
+                throw new RuntimeException('Broken');
+            }
+        };
+
+        $buttons = Extensions::buttons(['bad' => [$fails], 'mine' => [$tv]]);
+        self::assertSame(['mine-tv', 'mine-legend'], array_keys($buttons));
+        self::assertSame(
+            ['Follow the problems', 'tv', 'circle'],
+            [$buttons['mine-tv']->title, $buttons['mine-tv']->icon, $buttons['mine-legend']->icon]
+        );
+    }
+
     public function testTheScriptsAreNamedAsRequireKnowsThem(): void
     {
         self::assertSame(
@@ -399,7 +437,10 @@ final class ExtensionsTest extends TestCase
         );
         self::assertSame('', $extension->label());
         self::assertSame(['a' => 1], $extension->copied(['a' => 1], ['element' => [1 => 2]]));
-        self::assertSame([[], [], []], [$extension->types(), $extension->shapes(), $extension->scripts()]);
+        self::assertSame(
+            [[], [], [], []],
+            [$extension->types(), $extension->shapes(), $extension->buttons(), $extension->scripts()]
+        );
     }
 
     /**

@@ -2,8 +2,8 @@
  * What the other scripts use of the Topology below
  *
  * @typedef {Object<string, string|number|undefined>} Fields
- * @typedef {{icinga: IcingaApp, plans: Map<HTMLElement, cytoscape.Core>, editor: ?EditMode, hovered: ?string,
- *     resting: ?Resting, before: ?Before, drawn: (element: Element) => ?cytoscape.Core, forget: () => void,
+ * @typedef {{icinga: IcingaApp, plans: Map<HTMLElement, cytoscape.Core>, shown: Map<HTMLElement, Shown>, editor: ?EditMode,
+ *     hovered: ?string, resting: ?Resting, before: ?Before, drawn: (element: Element) => ?cytoscape.Core, forget: () => void,
  *     show: (container: HTMLElement, url: URL) => void,
  *     submit: (container: HTMLElement, form: HTMLFormElement, fields: Fields, save: () => void, url?: URL) => void,
  *     send: (container: HTMLElement, form: HTMLFormElement, fields: Fields) => Promise<void>}} TopologyApp
@@ -11,8 +11,10 @@
 
 define([
     "./elements", "./layout", "./style", "./theme", "./text", "./art", "./looks", "./renderer", "./image", "./collapse",
-    "./pointer", "./extension", "./typed"
-], function (Elements, Layout, Style, Theme, Text, Art, Looks, Renderer, Image, Collapse, Pointer, Extension, Typed) {
+    "./pointer", "./shown", "./extension", "./typed"
+], function (
+    Elements, Layout, Style, Theme, Text, Art, Looks, Renderer, Image, Collapse, Pointer, Shown, Extension, Typed
+) {
 
     "use strict";
 
@@ -34,6 +36,9 @@ define([
             // The drawing of each plan on the page, by its container
             /** @type {Map<HTMLElement, cytoscape.Core>} */
             this.plans = new Map();
+            // What the scripts of the extensions know of the plan in each container of Icinga Web, see shown.js
+            /** @type {Map<HTMLElement, Shown>} */
+            this.shown = new Map();
             // The edit mode, module.js sets it when its scripts are loaded, see editor.js
             /** @type {?EditMode} */
             this.editor = null;
@@ -85,6 +90,7 @@ define([
             /** @type {?HTMLElement} */
             const container = target.querySelector(':scope > .content > .topology-plan');
             if (! container) {
+                this.shown.delete(target);
                 return;
             }
 
@@ -237,6 +243,7 @@ define([
                     .start({ container, cy, view, placed, save })
                 : null;
 
+            const tell = () => Shown.update(this, container, cy, items);
             const before = this.before?.plan === plan ? this.before : null;
             this.before = null;
             const nodes = cy.nodes(':childless');
@@ -260,6 +267,8 @@ define([
                     if (before) {
                         Collapse.arrive(cy, before, Collapse.places(cy).viewport);
                     }
+
+                    tell();
                 })).run();
             }
 
@@ -271,6 +280,10 @@ define([
             Looks.animate(cy);
             Pointer.pointer(this, container, cy, { edit, focus, highlight }, editing);
             Extension.run('drawn', cy, container);
+            // Without places it waits for the layout, see above
+            if (positions) {
+                tell();
+            }
 
             return cy;
         }

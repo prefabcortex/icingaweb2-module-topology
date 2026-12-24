@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Icinga\Module\Topology\Tests\Hook;
 
 use Icinga\Module\Topology\Hook\V1\Action;
+use Icinga\Module\Topology\Hook\V1\Button;
 use Icinga\Module\Topology\Hook\V1\Color;
 use Icinga\Module\Topology\Hook\V1\ElementType;
 use Icinga\Module\Topology\Hook\V1\Field;
@@ -136,5 +137,12 @@ final class ItemTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         new ElementType($name, 'Note');
+    }
+
+    #[DataProvider('refusedNames')]
+    public function testTheNameOfAButtonIsMadeOfLowerCaseLettersAndDigits(string $name): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new Button($name, 'Follow the problems');
     }
 }

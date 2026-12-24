@@ -8,12 +8,13 @@ const row = ([name, value, suffix = '']) => ({ name, value, suffix });
 // problem: the line of the worst service above it, see Stat.php
 // tip: what its tooltip says about its host, see Tip.php
 // severity: Icinga's, above 16 is a problem, a handled one is lower than an unhandled one of the same state
+// problems: the states of its host and those an extension gave it that nobody handles, see GraphItem.php
 // look: what an extension wants of it, see Look.php
 // added: what else an extension adds to it, see Item.php: { rows, badges, tips, actions }
 // type: of an extension, like 'sample-card', with its content, see ElementNode.php. sized: the user can size it,
 // bare: it has no frame, steady: it does not fade
 function element(id, {
-  label, icon = 'server', rows = [], above = [], problem, shape, parent, state, severity, handled, services, url,
+  label, icon = 'server', rows = [], above = [], problem, shape, parent, state, severity, handled, problems, services, url,
   address, tip, look, added = {}, type, content, sized, bare, steady
 } = {}) {
   const data = {
@@ -28,6 +29,7 @@ function element(id, {
     state,
     severity,
     handled,
+    problems,
     services,
     url,
     tip,
@@ -52,8 +54,8 @@ function group(id, { label, parent, icon, look, added = {} } = {}) {
 }
 
 // A line between two ids, like 'element:1', see ConnectionEdge.php
-function connection(id, source, target, { label, state, tip, look, added = {} } = {}) {
-  return { data: { id: `connection:${id}`, source, target, label: label && { title: label }, state, tip, look, ...added } };
+function connection(id, source, target, { label, state, problems, tip, look, added = {} } = {}) {
+  return { data: { id: `connection:${id}`, source, target, label: label && { title: label }, state, problems, tip, look, ...added } };
 }
 
 // Opens the plan and waits until it is laid out and drawn
@@ -64,15 +66,18 @@ function connection(id, source, target, { label, state, tip, look, added = {} } 
 // since: the newest step when the edit session started, without it the session starts now
 // name: of the plan, the file of its picture has it
 // actions: what the extensions add to the menu of the plan, see Action.php
+// buttons: those of the extensions that are on, like 'sample-watch'
+// contents: what the extensions gave the plan, by module, like { sample: { seconds: 5 } }
 // scripts: those of the extensions, the page has test/js/extension/sample.js
 async function draw(page, elements, {
   direction = 'right', lines = 'curved', positions, collapse = [], focus = false, edit = false, steps = {}, since,
-  name = 'Plan', actions = [], scripts = ['sample/sample']
+  name = 'Plan', actions = [], buttons = [], contents = {}, scripts = ['sample/sample']
 } = {}) {
   // An extension tests on a page with its own scripts, see frontend.sh
   await page.goto('file://' + (process.env.TOPOLOGY_PAGE ?? path.join(__dirname, 'plan.html')));
   await page.evaluate(({
-    elements, direction, lines, layouts, positioned, collapse, focus, edit, steps, since, name, actions, scripts
+    elements, direction, lines, layouts, positioned, collapse, focus, edit, steps, since, name, actions, buttons,
+    contents, scripts
   }) => {
     // Those of an extension under test, see extension/page.js
     scripts = [...scripts, ...(window.EXTENSION_SCRIPTS ?? [])];
@@ -81,6 +86,8 @@ async function draw(page, elements, {
     Object.assign(container.dataset, {
       plan: '1', name, lines, direction, highlight: 'hover', collapse, collapseDefault: '', focus,
       layouts: JSON.stringify(layouts), undrawn: 'Not drawn', actions: JSON.stringify(actions),
+      buttons: JSON.stringify(buttons),
+      contents: JSON.stringify(contents),
       scripts: JSON.stringify(scripts),
       words: JSON.stringify({ down: 'is down', critical: 'is critical', handled: 'is handled', more: '+%d others' })
     });
@@ -151,6 +158,8 @@ async function draw(page, elements, {
     since,
     name,
     actions,
+    buttons,
+    contents,
     scripts
   });
 }

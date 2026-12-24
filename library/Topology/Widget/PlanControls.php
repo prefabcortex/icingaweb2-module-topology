@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Widget;
 
+use Icinga\Module\Topology\Hook\V1\Button;
 use Icinga\Module\Topology\Plan\Plan;
 use Icinga\Module\Topology\Plan\View;
 use ipl\Html\BaseHtmlElement;
@@ -32,6 +33,8 @@ final class PlanControls extends BaseHtmlElement
      * @param View $view How the plan is shown now
      * @param View $saved How it is shown without parameters
      * @param Url $url The URL of the page
+     * @param array<string, Button> $buttons Those of the extensions, by their parameters in the URL
+     * @param list<string> $on The parameters of those that are on
      */
     public function __construct(
         private readonly Plan $plan,
@@ -39,7 +42,9 @@ final class PlanControls extends BaseHtmlElement
         private readonly View $saved,
         private readonly Url $url,
         private readonly bool $editable,
-        private readonly bool $edit
+        private readonly bool $edit,
+        private readonly array $buttons = [],
+        private readonly array $on = []
     ) {
         $this->translationDomain = 'topology';
     }
@@ -85,6 +90,10 @@ final class PlanControls extends BaseHtmlElement
             ));
         }
 
+        if ($this->buttons !== []) {
+            $this->addHtml($this->choice(...array_map($this->switch(...), array_keys($this->buttons), $this->buttons)));
+        }
+
         // The menu of the right mouse button has them too, with the label as text, see menu.js
         $this->addHtml($this->choice(
             Html::tag(
@@ -120,7 +129,7 @@ final class PlanControls extends BaseHtmlElement
             // Edit mode shows the saved view, a change of it is saved for everyone
             $this->edit
                 ? $this->url->getUrlWithout('edit')
-                : $this->url->getUrlWithout(View::PARAMS)->with('edit', 1),
+                : $this->url->getUrlWithout([...View::PARAMS, ...array_keys($this->buttons)])->with('edit', 1),
             [
                 'class' => array_filter(['control-button', $this->edit ? 'active' : null]),
                 'title' => $this->edit
@@ -145,6 +154,21 @@ final class PlanControls extends BaseHtmlElement
             $active === $default ? $this->url->with($param, $default === 0 ? 1 : 0) : $this->url->getUrlWithout($param),
             (bool) $active,
             $title
+        );
+    }
+
+    /**
+     * The button of an extension, it is not saved with the plan
+     */
+    private function switch(string $param, Button $button): Link
+    {
+        $on = in_array($param, $this->on, true);
+
+        return $this->button(
+            $button->icon,
+            $on ? $this->url->getUrlWithout($param) : $this->url->with($param, 1),
+            $on,
+            $button->title
         );
     }
 

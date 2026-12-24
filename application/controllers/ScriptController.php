@@ -44,6 +44,7 @@ final class ScriptController extends CompatController
         'tip.js',
         'collapse.js',
         'pointer.js',
+        'shown.js',
         'topology.js'
     ];
 

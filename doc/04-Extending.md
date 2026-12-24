@@ -10,10 +10,12 @@ a script. Many extensions need only the first.
 | [Menu entries](#menu-entries) | Links in the menu of the right mouse button |
 | [Types of elements](#types-of-elements) | New things to put on a plan, like a dial |
 | [Shapes](#shapes) | For the normal elements, like a router |
+| [Buttons above the plan](#buttons-above-the-plan) | They switch something on and off, for its script |
 
 | In its script | |
 | --- | --- |
 | [Drawing a type](#drawing-a-type) and [a shape](#drawing-a-shape) | On a canvas, with [tools](#tools) that know the theme |
+| [Following the plan](#following-the-plan) | Moves the view, and hears when a button is switched or a state changes |
 | [Other hooks](#other-hooks) | Before a plan is drawn, after it, and when an item is clicked |
 
 At the end: [testing](#testing) and [what happens if something fails](#when-something-goes-wrong).
@@ -91,6 +93,7 @@ The class extends `Icinga\Module\Topology\Hook\V1\ExtensionHook`. All methods ar
 | `copied(array $settings, array $ids): array` | Fixes the settings of an item of a plan that was copied |
 | `types(): array` | Its [types of elements](#types-of-elements) |
 | `shapes(): array` | Its [shapes](#shapes) |
+| `buttons(): array` | Its [buttons](#buttons-above-the-plan) above the plan |
 | `scripts(): array` | Its [scripts](#scripts), files in `public/js` |
 
 Classes in `Hook\V1` keep their methods. A change that would break an extension gets a new `Hook\V2`.
@@ -120,7 +123,7 @@ What the extension adds to it:
 | `badge($text, $color)` | elements, groups | A short text in a colored box |
 | `tip($name, $value)` | all but the plan | A row in its tooltip |
 | `action($label, $url, $icon)` | all | [An entry in its menu](#menu-entries) |
-| `content($array)` | elements of its types | [What its script gets](#types-of-elements) |
+| `content($array)` | elements of its types, the plan | [What its script gets](#types-of-elements) |
 | `shows($state, $handled)` | elements of its types | [The state](#types-of-elements) of the element |
 | `opens($url)` | elements of its types | [The page](#types-of-elements) a click opens |
 
@@ -353,6 +356,23 @@ public function shapes(): array
 
 The script [draws](#drawing-a-shape) it. The properties show the shapes as small pictures to choose from.
 
+## Buttons above the plan
+
+A button above the plan is on or off, like "Focus problems". It is after the buttons of the view:
+
+```php
+public function buttons(): array
+{
+    return [new Button('follow', $this->translate('Follow: go to what gets a problem'), 'location-crosshairs')];
+}
+```
+
+The arguments are the name, of lower case letters and digits, the title that shows when the mouse is on it, and the
+icon of Font Awesome. A click loads the plan with the button in the URL, as `<module>-<name>=1`. So a link or a
+dashlet has it too. It is not saved with the plan, and the edit mode does not have it.
+
+What it does is up to the script, see [below](#following-the-plan).
+
 ## Scripts
 
 `scripts()` names the files in `public/js` of the extension:
@@ -383,6 +403,8 @@ They are sent with the scripts of the plan, minified by Icinga Web, only on page
 | `version` | The version of the interface, now 1 |
 | `type(name, type)` | Says how a [type](#drawing-a-type) is drawn |
 | `shape(name, shape)` | Says how a [shape](#drawing-a-shape) is drawn |
+| `on('button', (name, on, plan) => …)` | A [button](#following-the-plan) of the extension was switched |
+| `on('change', (changes, plan, added) => …)` | Items of the plan [changed or are new](#following-the-plan) |
 | `on('data', (items, plan) => …)` | Before a plan is drawn, see [other hooks](#other-hooks) |
 | `on('drawn', (cy, container) => …)` | After a plan was drawn |
 | `on('click', clicked => …)` | An item was clicked |
@@ -453,6 +475,79 @@ paint(ctx, width, height, tools, color) {      // color: that of the border, so 
     tools.arc(ctx, width / 2, height / 2, 8, 0, Math.PI, { color, width: 2 });
 }
 ```
+
+### Following the plan
+
+This script goes to what has a problem, opens it beside the plan, and shows the whole plan again when nothing has a
+problem anymore, while its [button](#buttons-above-the-plan) `follow` is on:
+
+```js
+const go = (plan, items) => {
+    const problem = items.find(({ kind, problems }) => kind !== 'group' && problems > 0);
+    if (problem) {
+        plan.zoomTo(problem.id);
+        plan.open(problem.id);
+    } else if (plan.items.every(({ problems }) => problems === 0)) {
+        plan.close();
+        plan.fit();
+    }
+};
+
+topology.on('button', (name, on, plan) => on && go(plan, plan.items));
+topology.on('change', (changes, plan, added) => plan.isOn('follow')
+    && go(plan, [...changes.filter(({ from, to }) => to.problems > from.problems).map(({ to }) => to), ...added]));
+```
+
+`button` is called when a button of this extension is switched, and when a plan is shown with it on. `change` is called
+when the plan loaded again, every 10 seconds, and the state, `handled`, `problems` or `worst` of items differ. Each
+change has the item as it was in `from` and as it is in `to`. It is also called when items are new on the plan: they are
+in `added`, and `changes` is empty if nothing else changed. It is not called for items that are gone, and not when the
+plan is shown first: look at `plan.items` for that.
+
+Both get the plan:
+
+| | |
+| --- | --- |
+| `id` | The id of the plan, as in the URL |
+| `items` | Its groups, elements and connections, see below |
+| `content` | What this extension gave the plan on the server, see below |
+| `isOn(name)` | Whether a button of this extension is on |
+| `zoomTo(id)` | Moves the view like a click on the item |
+| `fit()` | Shows the whole plan, like a double click on an empty spot |
+| `open(id)` | Zooms to the item and opens its page beside the plan, like a double click |
+| `close()` | Closes what is open beside the plan |
+
+`open()` does nothing if the item has no page to open, if that would take the place of the plan, like on a small
+screen, and in the edit mode.
+
+A script gets the [settings](#fields-and-settings) of the plan as its `content`, from the item of the plan in
+`decorate()`:
+
+```php
+if ($item->kind === Kind::Plan) {
+    $item->content(['seconds' => $item->settings['seconds'] ?? 60]);   // plan.content.seconds
+}
+```
+
+The plan is the same object each time it loads again, so a script can keep it, also for a timer. Once the user left the
+plan, it has no items and its methods do nothing.
+
+An item has:
+
+| | |
+| --- | --- |
+| `id`, `kind`, `label` | Like `element:12`, its kind is `group`, `element` or `connection` |
+| `state`, `handled` | The state the plan colors it with, and whether that problem is handled. A group has none. |
+| `problems` | How many problems it has that nobody handles |
+| `worst` | The worst state of these problems, like `critical`, null without one |
+
+* The problems of an element are its host if it is `down` or `unreachable`, and each service of the host that is
+  critical, warning or unknown. A connection has that of its service, an element of a type that of `shows()`.
+* "Worst state" changes the state of a host that is up, so switching it can be a change. It never changes `problems`
+  and `worst`.
+* A group has the problems of all elements in it. To count or to find a problem, leave out the groups as above, else it
+  is there twice. A connection can show a service of a host that is on the plan as well.
+* What is in a collapsed group is in `items` too. `zoomTo()` goes to the group then.
 
 ### Other hooks
 

@@ -89,7 +89,17 @@ abstract class ExtensionHook
     }
 
     /**
-     * The scripts that draw its types and shapes, loaded with the scripts of the plan
+     * The buttons it adds above the plan, after those of the view. Each is on or off, for its scripts.
+     *
+     * @return list<Button>
+     */
+    public function buttons(): array
+    {
+        return [];
+    }
+
+    /**
+     * The scripts that draw its types and shapes and react to its buttons, loaded with the scripts of the plan
      *
      * @return list<string> Files in public/js of the extension, like "gauges.js"
      */

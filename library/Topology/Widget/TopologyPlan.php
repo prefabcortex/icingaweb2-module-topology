@@ -35,6 +35,8 @@ final class TopologyPlan extends BaseHtmlElement
      * @param View $saved How it is shown without parameters
      * @param list<Action> $actions What the extensions add to the menu of the plan
      * @param list<string> $scripts The scripts of the extensions, by their names for require()
+     * @param list<string> $buttons The buttons of the extensions that are on, by their parameters in the URL
+     * @param array<string, object> $contents What the extensions give their scripts for the plan, by module
      *
      * @see Graph
      */
@@ -47,7 +49,9 @@ final class TopologyPlan extends BaseHtmlElement
         private readonly View $saved,
         private readonly bool $edit,
         private readonly array $actions = [],
-        private readonly array $scripts = []
+        private readonly array $scripts = [],
+        private readonly array $buttons = [],
+        private readonly array $contents = []
     ) {
         $this->translationDomain = 'topology';
     }
@@ -73,6 +77,8 @@ final class TopologyPlan extends BaseHtmlElement
             'data-words'            => Json::encode($this->words()),
             'data-actions'          => $this->actions === [] ? null : Json::encode($this->actions),
             'data-scripts'          => $this->scripts === [] ? null : Json::encode($this->scripts),
+            'data-buttons'          => $this->buttons === [] ? null : Json::encode($this->buttons),
+            'data-contents'         => $this->contents === [] ? null : Json::encode($this->contents),
             'data-elements'         => Json::encode(array_values($this->items)),
             'data-layouts'          => Json::encode($this->layouts, JSON_FORCE_OBJECT)
         ]);

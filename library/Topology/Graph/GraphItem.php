@@ -108,10 +108,24 @@ abstract class GraphItem implements JsonSerializable
     }
 
     /**
+     * The states of its host, its service and those an extension gave it that are a problem nobody handles
+     *
+     * @return list<string>
+     */
+    public function problems(): array
+    {
+        return array_values(array_filter(
+            [$this->data['problem'] ?? null, $this->shownProblem()],
+            is_string(...)
+        ));
+    }
+
+    /**
      * @return array{classes?: string, data: array<string, mixed>}
      */
     public function jsonSerialize(): array
     {
+        $problems = $this->problems();
         // Cytoscape counts null as set
         $data = array_filter([
             ...$this->data,
@@ -119,7 +133,7 @@ abstract class GraphItem implements JsonSerializable
                 'state'    => $this->shown['state'],
                 // Like Icinga's: a problem nobody handles is worse than any handled one
                 'severity' => Item::STATES[$this->shown['state']]
-                    + ($this->shown['handled'] || Item::STATES[$this->shown['state']] <= 16 ? 0 : self::UNHANDLED),
+                    + ($this->shownProblem() === null ? 0 : self::UNHANDLED),
                 'handled'  => $this->shown['handled'] ? true : null
             ]),
             ...($this->opens === null ? [] : ['url' => $this->opens]),
@@ -130,6 +144,8 @@ abstract class GraphItem implements JsonSerializable
             'badges'  => $this->badges === [] ? null : $this->badges,
             'tips'    => $this->tips === [] ? null : $this->tips,
             'actions' => $this->actions === [] ? null : $this->actions,
+            'problem'  => null,
+            'problems' => $problems === [] ? null : $problems,
             // An object for the scripts, also if empty
             'content' => $this->content === null ? null : (object) $this->content
         ], fn($value): bool => $value !== null);
@@ -153,5 +169,21 @@ abstract class GraphItem implements JsonSerializable
             'severity' => $state?->severity,
             'handled'  => $state instanceof State && $state->is_problem && $state->is_handled ? true : null
         ];
+    }
+
+    /**
+     * The state of a host or service if it is a problem nobody handles, for the scripts of the extensions. Unlike the
+     * state that colors it, it does not depend on the view.
+     */
+    protected static function problem(?State $state): ?string
+    {
+        return $state instanceof State && $state->severity >= self::UNHANDLED ? self::nameOf($state) : null;
+    }
+
+    private function shownProblem(): ?string
+    {
+        return $this->shown === null || $this->shown['handled'] || Item::STATES[$this->shown['state']] <= 16
+            ? null
+            : $this->shown['state'];
     }
 }

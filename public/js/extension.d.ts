@@ -15,6 +15,18 @@ interface TopologyExtension {
     on(name: 'drawn', hook: (cy: unknown, container: HTMLElement) => void): void;
     /** A click on an item. If the hook returns true, the plan does nothing more with the click. */
     on(name: 'click', hook: (clicked: { id: string, data: TopologyItem['data'], edit: boolean }) => boolean | void): void;
+    /**
+     * A button of the extension was switched, or is on when the plan is shown. The name is the one of Button.php,
+     * without the module.
+     */
+    on(name: 'button', hook: (name: string, on: boolean, plan: TopologyPlan) => void): void;
+    /**
+     * The plan loaded again and items changed or are new. One of the two lists can be empty. Not for items that are
+     * gone.
+     */
+    on(name: 'change', hook: (
+        changes: readonly TopologyChange[], plan: TopologyPlan, added: readonly TopologyPlanItem[]
+    ) => void): void;
 }
 
 /** An element of a type of an extension, as its script sees it */
@@ -126,4 +138,56 @@ interface TopologyShape {
 interface TopologyItem {
     data: { id: string, [name: string]: any };
     classes?: string;
+}
+
+/** An item of the plan as it is shown */
+interface TopologyPlanItem {
+    /** Like "element:12" */
+    readonly id: string;
+    readonly kind: 'group' | 'element' | 'connection';
+    readonly label: string;
+    /** The state that colors it, like "up" or "critical". A group has none, what is in it has. */
+    readonly state?: string;
+    /** Whether somebody takes care of the problem */
+    readonly handled: boolean;
+    /**
+     * How many problems nobody handles: its host if it is down or unreachable and each service of it, the service of a
+     * connection, or the state its extension gave it. Those of a group are of all elements in it. The view does not
+     * change it.
+     */
+    readonly problems: number;
+    /** The worst state of these problems, null without one */
+    readonly worst: string | null;
+}
+
+/** An item whose state, handled, problems or worst is not what it was */
+interface TopologyChange {
+    readonly from: TopologyPlanItem;
+    readonly to: TopologyPlanItem;
+}
+
+/**
+ * The plan on the page. It is the same object each time the plan loads again, so it can be kept, also for a timer.
+ * Once the user left the plan, its methods do nothing. They also do nothing for an id the plan does not have.
+ */
+interface TopologyPlan {
+    /** As in the URL */
+    readonly id: string;
+    /** All groups, elements and connections, also those in a collapsed group */
+    readonly items: readonly TopologyPlanItem[];
+    /** What the extension gave Item::content() of the plan on the server, like its settings. Empty without it. */
+    readonly content: Record<string, unknown>;
+    /** Whether a button of the extension is on. The name is the one of Button.php, without the module. */
+    isOn(name: string): boolean;
+    /** Moves the view like a click on the item. What is in a collapsed group is shown by that group. */
+    zoomTo(id: string): void;
+    /** Shows the whole plan */
+    fit(): void;
+    /**
+     * Zooms to the item and opens its page beside the plan, like a double click. Without a page beside the plan it
+     * does nothing: if the item has none, in the edit mode and on a small screen.
+     */
+    open(id: string): void;
+    /** Closes what is open beside the plan */
+    close(): void;
 }

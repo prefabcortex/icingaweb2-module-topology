@@ -300,5 +300,5 @@ define([
         Tip.watch(topology, container, cy, at);
     }
 
-    return { pointer };
+    return { close, zoomTo, openBeside, pointer };
 });
