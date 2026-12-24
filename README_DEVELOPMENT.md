@@ -44,8 +44,9 @@ curl -s http://127.0.0.1:47380/js/icinga.min.js | head -c 1   # must be ";", not
 * `library/Topology/Suggestion`: what the fields suggest while typing
 * `library/Topology/Widget`: turns what was loaded into the HTML of the page around the plan
 * `library/Topology/ProvidedHook`: what the module gives Icinga Web, the database migrations, and what it adds to
-  its own plans the way an extension does: a plan as an element (`PlanElement.php`, drawn by `plantile.js`) and
-  sticky notes (`NoteElement.php`, drawn by `note.js`)
+  its own plans the way an extension does: a plan as an element (`PlanElement.php`, drawn by `plantile.js`),
+  sticky notes (`NoteElement.php`, drawn by `note.js`) and a host group as an element (`HostGroupElement.php`, drawn
+  by `hostgroup.js`)
 
 ## JavaScript
 
@@ -116,6 +117,7 @@ For a plan:
   changed items
 * `plantile.js`: draws a plan that is an element of another plan, loaded like the script of an extension
 * `note.js`: draws a sticky note, loaded the same way
+* `hostgroup.js`: draws a host group as one element, loaded the same way
 
 For the edit mode:
 
@@ -172,6 +174,7 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 * `extension.spec.js`: what the script of an extension can do, with `extension/sample.js` as the extension
 * `plantile.spec.js`: a plan as an element of another plan
 * `note.spec.js`: sticky notes
+* `hostgroup.spec.js`: a host group as one element
 
 A test builds one to three elements or groups with the helpers of `plan.js`, draws them and compares boxes:
 

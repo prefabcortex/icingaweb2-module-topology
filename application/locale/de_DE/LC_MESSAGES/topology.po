@@ -428,6 +428,70 @@ msgstr "Warnung ab"
 msgid "Write it as host!service!value"
 msgstr "Als host!service!wert angeben"
 
+#: library/Topology/ProvidedHook/HostGroupElement.php
+#, php-format
+msgid "%d host"
+msgid_plural "%d hosts"
+msgstr[0] "%d Host"
+msgstr[1] "%d Hosts"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "A host group of Icinga, type to search"
+msgstr "Eine Hostgruppe aus Icinga, zum Suchen tippen"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "Choose a host group"
+msgstr "Hostgruppe auswählen"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "Empty label: the name of the host group. A click opens its hosts."
+msgstr ""
+"Ohne Beschriftung: der Name der Hostgruppe. Ein Klick öffnet ihre Hosts."
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "Host group"
+msgstr "Hostgruppe"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "List hosts that are down"
+msgstr "Ausgefallene Hosts auflisten"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "No such host group, or none of its hosts for you"
+msgstr ""
+"Diese Hostgruppe gibt es nicht, oder die Berechtigung für ihre Hosts fehlt"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgctxt "hosts"
+msgid "None"
+msgstr "Keine"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "Service problems"
+msgstr "Service-Probleme"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "Services"
+msgstr "Services"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "Show hosts"
+msgstr "Hosts anzeigen"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "Show how many services have a problem, and color the frame by them too"
+msgstr ""
+"Zeigt, wie viele Services ein Problem haben, und färbt auch den Rahmen danach"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+msgid "Show services"
+msgstr "Services anzeigen"
+
+#: library/Topology/ProvidedHook/HostGroupElement.php
+#, php-format
+msgid "Up to %d"
+msgstr "Bis zu %d"
+
 #: library/Topology/ProvidedHook/NoteElement.php
 msgid "Blue"
 msgstr "Blau"

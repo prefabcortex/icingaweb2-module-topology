@@ -32,6 +32,11 @@ The plan does not load again by itself while you edit.
 * Drag Plan onto the plan to add another plan as an element, and choose which one in its properties. It shows the
   name of that plan and its problems as on its tab, and a click on it opens that plan. So one plan can be the
   overview of the others, like one per site. Who may not see that plan sees an empty box instead.
+* Drag Host group onto the plan for one element that stands for many hosts, and choose the host group in its
+  properties. It shows how many hosts are in which state, the service problems and up to 10 of the hosts that are
+  down, the worst first. Its frame has the color of the worst state. The properties turn the service problems off,
+  then they do not color the frame either. A click on it opens the hosts, the right mouse button has the services
+  too. Drag its corner to make it wider. Everyone sees the counts of the hosts they may see.
 * Drag Note onto the plan to add a sticky note, like who to call or what is planned. Its title, text, color and icon
   are in its properties. Drag its corner to size it, it never gets smaller than its text. Focus on problems does not
   fade it. Everyone who may see the plan sees its notes.
