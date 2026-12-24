@@ -168,3 +168,17 @@ test('a group dragged by its header snaps as well', async ({ page }) => {
 
   expect((await position(page, 'element:1')).x).toBe(100);
 });
+
+test('a host dropped on a group adds an element there', async ({ page }) => {
+  await draw(page, [group(1, { label: 'DMZ' }), web(1, { parent: 1 })], {
+    edit: true, positions: { 'element:1': at(300, 100) }
+  });
+  const { x, y } = centre(await frame(page, 'group:1'));
+  await page.locator('.topology-plan').evaluate((plan, { x, y }) => {
+    const data = new DataTransfer();
+    data.setData('topology/host', JSON.stringify({ host: 'web05' }));
+    plan.dispatchEvent(new DragEvent('drop', { dataTransfer: data, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  }, { x, y });
+
+  expect(await sent(page, '/add')).toMatchObject([{ host: 'web05', group: '1' }]);
+});

@@ -17,6 +17,7 @@ use Icinga\Module\Topology\Plan\Problems;
 use Icinga\Module\Topology\Plan\States;
 use Icinga\Module\Topology\Plan\View;
 use Icinga\Module\Topology\Widget\Editor;
+use Icinga\Module\Topology\Widget\EmptyPlan;
 use Icinga\Module\Topology\Widget\NoPlans;
 use Icinga\Module\Topology\Widget\PlanControls;
 use Icinga\Module\Topology\Widget\PlanTabs;
@@ -69,10 +70,16 @@ final class IndexController extends Controller
 
         $this->addControl(new PlanControls($plan, $view, $saved, $url, $editable, $edit));
         if ($edit) {
-            $this->addContent(new Editor($db, $model->id, $view));
+            $this->addContent(new Editor($db, $objects, $model->id, $plan, $view));
         } else {
             // A reload would end what is being arranged
             $this->setAutorefreshInterval(10);
+        }
+
+        if ($plan->elements === [] && ! $edit) {
+            $this->addContent(new EmptyPlan($url, $editable));
+
+            return;
         }
 
         $this->addContent(new TopologyPlan(

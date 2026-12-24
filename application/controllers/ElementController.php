@@ -10,6 +10,7 @@ use Icinga\Module\Topology\Common\Database;
 use Icinga\Module\Topology\Common\HandlesForms;
 use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Forms\EditForm;
+use Icinga\Module\Topology\Forms\ElementForm;
 use Icinga\Module\Topology\Forms\ElementPropertiesForm;
 use Icinga\Module\Topology\Model\Element;
 
@@ -17,6 +18,19 @@ final class ElementController extends Controller
 {
     use ChecksAccess;
     use HandlesForms;
+
+    /**
+     * Adds the element of a host or tool dropped on the plan, see {@see ElementForm}
+     */
+    public function addAction(): void
+    {
+        $plan = $this->editablePlan();
+
+        $this->saveAndAnswer(
+            new ElementForm(Database::get(), $plan->id, new Objects($this->getDb())),
+            'Invalid element'
+        );
+    }
 
     /**
      * Connects, groups, moves or deletes what is marked, see {@see EditForm}

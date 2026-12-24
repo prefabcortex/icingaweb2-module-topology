@@ -116,6 +116,10 @@ msgstr "Eine Gruppe lässt sich nicht mit etwas verbinden, das in ihr ist"
 msgid "New group"
 msgstr "Neue Gruppe"
 
+#: application/forms/ElementForm.php
+msgid "New element"
+msgstr "Neues Element"
+
 #: application/forms/ElementPropertiesForm.php
 msgid "A junction is a point where lines meet"
 msgstr "Ein Knotenpunkt ist ein Punkt, an dem Linien zusammenlaufen"
@@ -291,6 +295,10 @@ msgid "Write it as host!service or host!service!value"
 msgstr "Als host!service oder host!service!wert angeben"
 
 #: library/Topology/Widget/Editor.php
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: library/Topology/Widget/Editor.php
 msgid "Click to mark, Shift and click to mark more."
 msgstr "Klicken markiert, mit Umschalt weitere."
 
@@ -324,6 +332,10 @@ msgid ""
 msgstr "Markierte Gruppen auflösen: ihr Inhalt wandert in die Gruppe darum"
 
 #: library/Topology/Widget/Editor.php
+msgid "Drag one onto the plan, or use the right mouse button there."
+msgstr "Auf den Plan ziehen oder dort die rechte Maustaste nutzen."
+
+#: library/Topology/Widget/Editor.php
 msgid "Each change is saved at once."
 msgstr "Jede Änderung wird sofort gespeichert."
 
@@ -353,6 +365,53 @@ msgstr "Layout zurücksetzen"
 #: library/Topology/Widget/Editor.php
 msgid "Ungroup"
 msgstr "Gruppe auflösen"
+
+#: library/Topology/Widget/EmptyPlan.php
+msgid ""
+"In the edit mode, drag your hosts onto the plan, then connect and group them."
+msgstr ""
+"Im Bearbeitungsmodus die Hosts auf den Plan ziehen, dann verbinden und "
+"gruppieren."
+
+#: library/Topology/Widget/EmptyPlan.php
+msgid "Someone allowed to edit plans has to fill it first."
+msgstr "Jemand mit dem Recht, Pläne zu bearbeiten, muss ihn erst füllen."
+
+#: library/Topology/Widget/EmptyPlan.php
+msgid "Start editing"
+msgstr "Bearbeiten starten"
+
+#: library/Topology/Widget/EmptyPlan.php
+msgid "This plan is still empty"
+msgstr "Dieser Plan ist noch leer"
+
+#: library/Topology/Widget/HostList.php
+msgid "Add empty element here"
+msgstr "Leeres Element hier hinzufügen"
+
+#: library/Topology/Widget/HostList.php
+msgid "All host groups"
+msgstr "Alle Hostgruppen"
+
+#: library/Topology/Widget/HostList.php
+msgid "Drag onto the plan to add an element without host"
+msgstr "Auf den Plan ziehen, um ein Element ohne Host hinzuzufügen"
+
+#: library/Topology/Widget/HostList.php
+msgid "Empty element"
+msgstr "Leeres Element"
+
+#: library/Topology/Widget/HostList.php
+msgid "Search by the name of a host or of one of its host groups"
+msgstr "Nach dem Namen eines Hosts oder einer seiner Hostgruppen suchen"
+
+#: library/Topology/Widget/HostList.php
+msgid "Search hosts"
+msgstr "Hosts suchen"
+
+#: library/Topology/Widget/HostList.php
+msgid "Show only the hosts of a host group"
+msgstr "Nur die Hosts einer Hostgruppe zeigen"
 
 #: library/Topology/Widget/NoPlans.php
 msgid "No plans configured."

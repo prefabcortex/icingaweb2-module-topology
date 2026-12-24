@@ -108,6 +108,7 @@ For the edit mode:
 * `drag.js`: dragging an element or group: snapping, the group it goes into, and sizing a group by its corner
 * `marking.js`: marking and the buttons for what is marked
 * `properties.js`: the properties beside the plan
+* `hosts.js`: the list of hosts, its search and host groups, and dropping one onto the plan
 
 ## CSS
 
@@ -147,6 +148,7 @@ of Icinga's dark theme. `./frontend.sh` runs them in Docker, extra arguments go 
 * `drag.spec.js`: dragging and dropping in the edit mode
 * `menu.spec.js`: the menu of the right mouse button
 * `tip.spec.js`: the tooltip, when it shows and goes, and its place
+* `hosts.spec.js`: the list of hosts, its search and its host groups
 * `lines.spec.js`: the lines, also those beside elements
 
 A test builds one to three elements or groups with the helpers of `plan.js`, draws them and compares boxes:

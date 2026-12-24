@@ -10,6 +10,7 @@ use Icinga\Module\Icingadb\Model\Service;
 use ipl\Orm\Model;
 use ipl\Orm\Query;
 use ipl\Sql\Connection;
+use ipl\Stdlib\Filter;
 
 /**
  * The hosts and services of Icinga DB the user may see
@@ -30,6 +31,39 @@ final readonly class Objects
     public function hosts(): Query
     {
         return $this->restrict(Host::on($this->db)->with('state')->orderBy('display_name')->limit(1000));
+    }
+
+    /**
+     * The host groups of some hosts, to filter the hosts by them
+     *
+     * @param list<string> $hosts Their names
+     *
+     * @return array<string, array<string, string>> By the name of the host: the display names of its groups by
+     * their names
+     */
+    public function hostGroups(array $hosts): array
+    {
+        if ($hosts === []) {
+            return [];
+        }
+
+        // One row for each group of each host
+        $query = Host::on($this->db)
+            ->columns(['name', 'group_name' => 'hostgroup.name', 'group_label' => 'hostgroup.display_name'])
+            ->filter(Filter::equal('name', $hosts));
+
+        $groups = [];
+        foreach ($this->restrict($query) as $host) {
+            $name = $host->group_name;
+            $label = $host->group_label;
+            if (! is_string($name) || ! is_string($label)) {
+                continue;
+            }
+
+            $groups[$host->name][$name] = $label;
+        }
+
+        return $groups;
     }
 
     /**

@@ -11,7 +11,8 @@
  * @typedef {{icinga: IcingaApp, topology: TopologyApp, remark: string[], kept: ?HTMLElement, scroll: number,
  *     shown: ?string, focus: ?string, render: (target: HTMLElement) => void,
  *     start: (plan: Plan) => Editing}} EditMode
- * @typedef {{moving: () => boolean}} Editing What Pointer.pointer() asks: whether something is being dragged or sized
+ * @typedef {{moving: () => boolean, add: (added: Added, at: cytoscape.Position) => void}}
+ *     Editing What Pointer.pointer() asks: whether something is being dragged or sized, and adds an element
  */
 
 /**
@@ -23,8 +24,8 @@
  */
 
 define([
-    "./constants", "./parts", "./layout", "./drag", "./marking", "./properties"
-], function (constants, Parts, Layout, Drag, Marking, Properties) {
+    "./constants", "./parts", "./layout", "./drag", "./hosts", "./marking", "./properties"
+], function (constants, Parts, Layout, Drag, Hosts, Marking, Properties) {
 
     "use strict";
 
@@ -44,8 +45,8 @@ define([
     };
 
     /**
-     * The edit mode: what is dragged moves and may change its group, the places are saved for everyone, and what
-     * is marked can be changed. module.js creates it when the edit mode starts.
+     * The edit mode: what is dragged moves and may change its group, the places are saved for everyone, hosts can be
+     * dropped onto the plan, and what is marked can be changed. module.js creates it when the edit mode starts.
      */
     class Editor extends Icinga.EventListener {
         /**
@@ -70,12 +71,17 @@ define([
             // The field the properties focus when they show, like "info" after a click above an element
             /** @type {?string} */
             this.focus = null;
+            // What the list of hosts shows, it is new after each change
+            this.hosts = { text: '', group: '' };
 
             this.on('beforerender', '#main > .container', this.onBeforeRender, this);
             this.on('beforerender', '.topology-properties', this.onProperties, this);
             this.on('rendered', '.topology-properties', this.onPropertiesRendered, this);
             this.on('keydown', this.onKey, this);
             this.on('click', '.topology-reset', this.onReset, this);
+            this.on('dragstart', '.topology-host', Hosts.drag, this);
+            this.on('input', '.topology-hosts input', Hosts.search, this);
+            this.on('change', '.topology-hosts select', Hosts.search, this);
             this.on('input focusin', Properties.ICON, this.onIcon, this);
         }
 
@@ -87,6 +93,7 @@ define([
         render(target)
         {
             target.querySelectorAll(Properties.ICON).forEach(Properties.preview);
+            target.querySelectorAll('.topology-hosts').forEach(list => Hosts.restore(list, this.hosts));
         }
 
         /**
@@ -331,9 +338,11 @@ define([
             });
 
             grid(container, cy);
+            const add = Hosts.adding(topology, plan);
+            Hosts.accept(plan, add);
             Marking.marking(this, plan);
 
-            return { moving: () => dragging !== null || sizing !== null };
+            return { moving: () => dragging !== null || sizing !== null, add };
         }
     }
 

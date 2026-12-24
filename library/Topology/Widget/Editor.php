@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Icinga\Module\Topology\Widget;
 
+use Icinga\Module\Icingadb\Model\Host;
+use Icinga\Module\Topology\Common\Objects;
 use Icinga\Module\Topology\Forms\EditForm;
+use Icinga\Module\Topology\Forms\ElementForm;
 use Icinga\Module\Topology\Forms\LayoutForm;
 use Icinga\Module\Topology\Forms\ViewForm;
+use Icinga\Module\Topology\Plan\Plan;
 use Icinga\Module\Topology\Plan\View;
 use ipl\Html\Html;
 use ipl\Html\HtmlDocument;
@@ -28,7 +32,9 @@ final class Editor extends HtmlDocument
      */
     public function __construct(
         private readonly Connection $db,
+        private readonly Objects $objects,
         private readonly int $id,
+        private readonly Plan $plan,
         private readonly View $view
     ) {
         $this->translationDomain = 'topology';
@@ -36,6 +42,9 @@ final class Editor extends HtmlDocument
 
     protected function assemble(): void
     {
+        $hosts = $this->objects->hosts();
+        /** @var list<Host> $listed */
+        $listed = iterator_to_array($hosts, false);
         $plan = ['plan' => $this->id];
 
         $this->addHtml(
@@ -46,6 +55,8 @@ final class Editor extends HtmlDocument
                 ->setAction(Url::fromPath('topology/plan/view', $plan)->getAbsoluteUrl()),
             (new EditForm($this->db, $this->id))
                 ->setAction(Url::fromPath('topology/element/change', $plan)->getAbsoluteUrl()),
+            (new ElementForm($this->db, $this->id, $this->objects))
+                ->setAction(Url::fromPath('topology/element/add', $plan)->getAbsoluteUrl()),
             Html::tag('div', ['class' => 'topology-tools'], [
                 Html::tag('h3', $this->translate('Marked')),
                 Html::tag('p', $this->translate('Click to mark, Shift and click to mark more.')),
@@ -67,6 +78,16 @@ final class Editor extends HtmlDocument
                     'button',
                     ['type' => 'button', 'class' => ['control-button', 'topology-reset']],
                     [new Icon('arrows-rotate'), $this->translate('Reset layout')]
+                ),
+                Html::tag('h3', $this->translate('Add')),
+                Html::tag('p', $this->translate('Drag one onto the plan, or use the right mouse button there.')),
+                new HostList(
+                    $listed,
+                    array_values(array_filter(
+                        array_column($this->plan->elements, 'host'),
+                        fn(?string $name): bool => $name !== null
+                    )),
+                    $this->objects->hostGroups(array_map(fn(Host $host): string => $host->name, $listed))
                 )
             ]),
             // Icinga loads the properties into it like a dashlet

@@ -103,7 +103,7 @@ define([
      * the right button opens the menu. With highlight, the mouse shows what an element is connected to, and where it
      * rests a tooltip appears, see Tip.watch().
      *
-     * The menu has the buttons of the page.
+     * The menu has the buttons of the page. In the edit mode it also adds an element where the mouse is.
      *
      * @param {TopologyApp} topology
      * @param {HTMLElement} container
@@ -185,8 +185,18 @@ define([
                 node.select();
             }
 
+            const position = { ...event.position };
+            // Nothing there but the plan, or the inside of a group
+            const empty = target === cy || (target.isParent() && ! header(position));
+            /** @type {MenuEntry[]} */
+            const tools = edit && empty ? buttons('.topology-tool').map(tool => ({
+                label: tool.dataset.here ?? '',
+                icon: [...tool.querySelector('i')?.classList ?? []].find(name => name.startsWith('fa-'))?.slice(3),
+                run: () => editing?.add({}, position)
+            })) : [];
             Menu.open(container, event.renderedPosition, [
                 ...(node ? buttons('.topology-action') : []),
+                ...tools,
                 ...buttons(node ? '.topology-download' : '.topology-download, .topology-fit')
             ]);
         });

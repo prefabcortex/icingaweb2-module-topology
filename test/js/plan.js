@@ -79,7 +79,10 @@ async function draw(page, elements, {
       content.insertAdjacentHTML('beforeend', `
         <form class="topology-edit" action="/edit"></form>
         <form class="topology-layout" action="/layout"></form>
+        <form class="topology-add" action="/add"></form>
         <form class="topology-view" action="/view"></form>
+        <div class="topology-host topology-tool" data-host="" data-here="Add empty element here">
+          <i class="icon fa fa-plus"></i>Empty element</div>
         <div class="topology-tools">
           ${button('connect', 'Connect', 'data-disconnect="Disconnect"')}
           ${button('group', 'Group')}${button('ungroup', 'Ungroup')}${button('delete', 'Delete')}
@@ -157,7 +160,7 @@ function planColor(page, name) {
   }, name);
 }
 
-// The fields of what was sent to a form of the edit mode: '/edit', '/layout'
+// The fields of what was sent to a form of the edit mode: '/edit', '/layout', '/add'
 function sent(page, action = '/edit') {
   return page.evaluate(action => window.sent.filter(({ url }) => url === action).map(({ fields }) => fields), action);
 }

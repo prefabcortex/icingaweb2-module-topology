@@ -128,6 +128,71 @@
   }
 }
 
+.topology-hosts {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  // Like the fields of Icinga's forms
+  input,
+  select {
+    margin: .5em;
+    padding: .25em .5em;
+    border: none;
+    border-radius: .25em;
+    background-color: @default-input-bg;
+    color: inherit;
+  }
+
+  select {
+    margin-top: 0;
+  }
+
+  ul {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .topology-host {
+    display: flex;
+    align-items: center;
+    gap: .5em;
+    padding: .3em .7em;
+    cursor: grab;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:hover {
+      background-color: @gray-lighter;
+    }
+
+    // Has an element already
+    &.used {
+      opacity: .5;
+    }
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    small {
+      color: @text-color-light;
+    }
+
+    .state-ball {
+      flex: none;
+    }
+  }
+}
+
 // While dragging, the lines it snapped to, see drag.js
 .topology-guides {
   position: absolute;
