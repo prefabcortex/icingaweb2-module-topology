@@ -7,7 +7,7 @@
     "@types/jquery": "4.0.1",
     "cytoscape": "3.35.1",
     "eslint": "10.17.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "typescript": "7.1.2"
   }
 }
