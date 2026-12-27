@@ -201,8 +201,10 @@ define([
             const { key, ctrlKey, metaKey, altKey, shiftKey, target } = event;
             const name = (key ?? '').toLowerCase();
             const step = ctrlKey || metaKey ? STEPS[(shiftKey ? 'shift+' : '') + name] : null;
-            // Not while typing, not below a modal, and not for a key pressed elsewhere on the page
+            // Not while typing, not below a modal, not for a key pressed elsewhere on the page, and not while a step
+            // of undo or redo is on its way, see step()
             if (! container || ! cy || altKey || document.querySelector('#modal.active')
+                || container.parentElement?.classList.contains('impact')
                 || target.closest(step ? TYPED : 'input, select, textarea, [contenteditable]')
                 || (target !== document.body && ! target.closest('#col1, #col2'))) {
                 return;
@@ -284,6 +286,9 @@ define([
 
             const { session } = container.dataset;
             const form = /** @type {HTMLFormElement} */ (container.parentElement?.querySelector('.topology-step'));
+            // Icinga's veil over the plan and what is beside it, until the plan is loaded again: what the step did
+            // is to be seen before the next one
+            container.parentElement?.classList.add('impact');
             this.topology.submit(container, form, { step: action, session }, () => this.topology.forget());
         }
 

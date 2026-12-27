@@ -9,6 +9,11 @@
   scrollbar-width: thin;
 }
 
+// A step of undo or redo is on its way, see Editor.step(). Icinga's veil shows late, the mouse shows it at once.
+> .content.impact:has(> .topology-plan) {
+  cursor: progress;
+}
+
 // In the edit mode, the dots of a grid, editor.js moves them with the view
 .topology-plan[data-edit] {
   left: @tools-width;

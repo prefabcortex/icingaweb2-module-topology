@@ -171,6 +171,20 @@ for (const [keys, step] of [
   });
 }
 
+test('a step locks the plan until it is loaded again, more keys do nothing', async ({ page }) => {
+  await draw(page, [web(1)], changed);
+  await mark(page, 'element:1');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+y');
+  await page.keyboard.press('Delete');
+
+  // Icinga's veil, it goes with the content when the plan is loaded again
+  await expect(page.locator('#col1 > .content.impact')).toHaveCount(1);
+  expect((await sent(page, '/undo')).map(({ step }) => step)).toEqual(['undo']);
+  expect(await sent(page)).toEqual([]);
+});
+
 test('the buttons undo and redo, one at a time', async ({ page }) => {
   await draw(page, [web(1)], changed);
   // The section with the buttons is folded when the edit mode starts
