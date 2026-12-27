@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Icinga\Module\Topology\Widget;
+namespace Icinga\Module\Topology\Widget\Edit;
 
 use Icinga\Module\Icingadb\Model\Host;
 use Icinga\Module\Icingadb\Model\HostState;
 use Icinga\Module\Topology\Common\Objects;
-use Icinga\Module\Topology\Tests\Widget\HostListTest;
+use Icinga\Module\Topology\Tests\Widget\Edit\HostListTest;
 use Icinga\Util\Json;
 use ipl\Html\BaseHtmlElement;
 use ipl\Html\Html;

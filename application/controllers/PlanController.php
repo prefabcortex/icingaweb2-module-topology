@@ -16,7 +16,7 @@ use Icinga\Module\Topology\Forms\SnapshotForm;
 use Icinga\Module\Topology\Forms\UndoForm;
 use Icinga\Module\Topology\Forms\ViewForm;
 use Icinga\Module\Topology\Plan\Snapshot;
-use Icinga\Module\Topology\Widget\PlanActions;
+use Icinga\Module\Topology\Widget\Edit\PlanActions;
 use ipl\Html\Contract\Form as FormContract;
 use ipl\Web\Compat\CompatController;
 use ipl\Web\Url;

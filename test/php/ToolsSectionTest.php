@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Icinga\Module\Topology\Tests\Widget;
+namespace Icinga\Module\Topology\Tests\Widget\Edit;
 
-use Icinga\Module\Topology\Widget\SidebarSection;
+use Icinga\Module\Topology\Widget\Edit\ToolsSection;
 use ipl\Html\Html;
 use PHPUnit\Framework\TestCase;
 
-final class SidebarSectionTest extends TestCase
+final class ToolsSectionTest extends TestCase
 {
     public function testASectionHasItsContentBelowAHeadingThatFoldsIt(): void
     {
-        $html = (new SidebarSection('add', 'Add', false, Html::tag('p', 'Drag one')))->render();
+        $html = (new ToolsSection('add', 'Add', false, Html::tag('p', 'Drag one')))->render();
 
         self::assertMatchesRegularExpression(
             '~^<section class="topology-section ?" data-section="add"><h3><button type="button"'
@@ -23,7 +23,7 @@ final class SidebarSectionTest extends TestCase
 
     public function testASectionCanBeFoldedWhenTheEditModeStarts(): void
     {
-        $html = (new SidebarSection('plan', 'Plan', true))->render();
+        $html = (new ToolsSection('plan', 'Plan', true))->render();
 
         self::assertStringContainsString('class="topology-section folded"', $html);
         self::assertStringContainsString('aria-expanded="false"', $html);

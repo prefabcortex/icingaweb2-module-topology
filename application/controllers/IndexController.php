@@ -21,7 +21,7 @@ use Icinga\Module\Topology\Plan\Plan;
 use Icinga\Module\Topology\Plan\Problems;
 use Icinga\Module\Topology\Plan\States;
 use Icinga\Module\Topology\Plan\View;
-use Icinga\Module\Topology\Widget\Editor;
+use Icinga\Module\Topology\Widget\Edit\Editor;
 use Icinga\Module\Topology\Widget\EmptyPlan;
 use Icinga\Module\Topology\Widget\NoPlans;
 use Icinga\Module\Topology\Widget\PlanControls;

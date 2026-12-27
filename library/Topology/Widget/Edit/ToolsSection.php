@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Icinga\Module\Topology\Widget;
+namespace Icinga\Module\Topology\Widget\Edit;
 
-use Icinga\Module\Topology\Tests\Widget\SidebarSectionTest;
+use Icinga\Module\Topology\Tests\Widget\Edit\ToolsSectionTest;
 use ipl\Html\BaseHtmlElement;
 use ipl\Html\Html;
 use ipl\Html\ValidHtml;
@@ -12,9 +12,9 @@ use ipl\Web\Widget\Icon;
 
 /**
  * A part of the tools below its heading. A click on the heading folds it, see sidebar.js.
- * @see SidebarSectionTest
+ * @see ToolsSectionTest
  */
-final class SidebarSection extends BaseHtmlElement
+final class ToolsSection extends BaseHtmlElement
 {
     /** @var string */
     protected $tag = 'section';

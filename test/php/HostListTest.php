@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Icinga\Module\Topology\Tests\Widget;
+namespace Icinga\Module\Topology\Tests\Widget\Edit;
 
 use Icinga\Module\Icingadb\Model\Host;
 use Icinga\Module\Icingadb\Model\HostState;
-use Icinga\Module\Topology\Widget\HostList;
+use Icinga\Module\Topology\Widget\Edit\HostList;
 use PHPUnit\Framework\TestCase;
 
 final class HostListTest extends TestCase

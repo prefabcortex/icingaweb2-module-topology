@@ -24,7 +24,7 @@ define([
     // Room between the dots of the grid, in the units of the plan
     const GRID = 20;
 
-    // The action of the button each key presses, see the Editor widget
+    // The action of the button each key presses, see the Tools widget
     /** @type {Object<string, string>} */
     const KEYS = {
         c: 'connect',

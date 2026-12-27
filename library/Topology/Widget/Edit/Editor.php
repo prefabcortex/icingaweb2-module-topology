@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Icinga\Module\Topology\Widget;
+namespace Icinga\Module\Topology\Widget\Edit;
 
 use Icinga\Module\Icingadb\Model\Host;
 use Icinga\Module\Topology\Common\Objects;

@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Icinga\Module\Topology\Widget;
+namespace Icinga\Module\Topology\Widget\Edit;
 
 use Icinga\Module\Topology\Hook\V1\ElementType;
+use Icinga\Module\Topology\Widget\ModalLink;
 use ipl\Html\BaseHtmlElement;
 use ipl\Html\Html;
 use ipl\I18n\Translation;
@@ -42,7 +43,7 @@ final class Tools extends BaseHtmlElement
     protected function assemble(): void
     {
         $this->addHtml(
-            new SidebarSection(
+            new ToolsSection(
                 'marked',
                 $this->translate('Marked'),
                 false,
@@ -64,7 +65,7 @@ final class Tools extends BaseHtmlElement
                 ])
             ),
             // Folded: it is rarely needed, and the keys undo and redo
-            new SidebarSection(
+            new ToolsSection(
                 'plan',
                 $this->translate('Plan'),
                 true,
@@ -90,14 +91,14 @@ final class Tools extends BaseHtmlElement
                     'clock-rotate-left'
                 ))->addAttributes(['class' => 'topology-snapshots'])
             ),
-            new SidebarSection(
+            new ToolsSection(
                 'add',
                 $this->translate('Add'),
                 false,
                 Html::tag('p', $this->translate('Drag one onto the plan, or use the right mouse button there.')),
                 Html::tag('div', ['class' => 'topology-add'], $this->addable())
             ),
-            new SidebarSection('hosts', $this->translate('Hosts'), false, $this->hosts)
+            new ToolsSection('hosts', $this->translate('Hosts'), false, $this->hosts)
         );
     }
 

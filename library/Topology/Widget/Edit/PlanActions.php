@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Icinga\Module\Topology\Widget;
+namespace Icinga\Module\Topology\Widget\Edit;
 
+use Icinga\Module\Topology\Widget\ModalLink;
 use ipl\Html\HtmlDocument;
 use ipl\I18n\Translation;
 use ipl\Web\Url;
