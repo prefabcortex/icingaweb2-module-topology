@@ -231,7 +231,7 @@ define([
                 boxSelectionEnabled: Boolean(edit)
             });
             this.plans.set(container, cy);
-            // Elements move in the edit mode only, groups and tiles by their header, see editor.js
+            // Elements move in the edit mode only, groups and tiles by their header, see moving.js
             (edit ? cy.nodes('.group, .tile') : cy.nodes()).ungrabify().panify();
             if (Renderer.extend(cy, drawing)) {
                 Layers.extend(cy);

@@ -15,21 +15,11 @@
  *     Editing What Pointer.pointer() asks: whether something is being dragged or sized, and adds an element
  */
 
-/**
- * A drag that is going on, see Drag.begin()
- *
- * @typedef {{main: cytoscape.NodeSingular, by: string, dragged: boolean, drag: {nodes: cytoscape.NodeCollection,
- *     move: (to: cytoscape.Position, shift: boolean) => void,
- *     end: (shift: boolean) => string|null|undefined}}} Dragging
- */
-
 define([
-    "./constants", "./parts", "./layout", "./drag", "./resize", "./hosts", "./marking", "./properties", "./picker"
-], function (constants, Parts, Layout, Drag, Resize, Hosts, Marking, Properties, Picker) {
+    "./layout", "./moving", "./hosts", "./marking", "./properties", "./picker", "./sidebar"
+], function (Layout, Moving, Hosts, Marking, Properties, Picker, Sidebar) {
 
     "use strict";
-
-    const { GROUP, MOVABLE } = constants;
 
     // Room between the dots of the grid, in the units of the plan
     const GRID = 20;
@@ -47,9 +37,6 @@ define([
     // What has an undo of its own
     const TYPED = 'input:not([type=checkbox], [type=radio], [type=button], [type=submit]), textarea,'
         + ' [contenteditable]';
-
-    // How much wider a sidebar can be dragged, in pixels
-    const SIDEBAR_WIDER = 100;
 
     // The same for the keys with Ctrl, and Shift
     /** @type {Object<string, string>} */
@@ -92,7 +79,7 @@ define([
             this.on('beforerender', '.topology-properties', this.onProperties, this);
             this.on('rendered', '.topology-properties', this.onPropertiesRendered, this);
             this.on('keydown', this.onKey, this);
-            this.on('pointerdown', '.topology-grip', this.onGrip, this);
+            this.on('pointerdown', '.topology-grip', Sidebar.widen, this);
             this.on('click', '.topology-reset', this.onReset, this);
             this.on('click', '.topology-undo', this.onUndo, this);
             this.on('submit', '#modal form[action*="/topology/plan/snapshots"]', this.onRestore, this);
@@ -241,48 +228,6 @@ define([
         }
 
         /**
-         * Widens the sidebar beside a grip while the grip is dragged. The width is set on the container, which Icinga
-         * keeps when the plan is drawn again after a change, so it stays until the page is loaded again.
-         *
-         * @param {JQuery.TriggeredEvent} event
-         */
-        onGrip(event)
-        {
-            /** @type {HTMLElement} */
-            const grip = event.currentTarget;
-            /** @type {?HTMLElement} */
-            const holder = grip.closest('.container');
-            if (! holder) {
-                return;
-            }
-
-            const { topology } = event.data.self;
-            const down = /** @type {PointerEvent} */ (event.originalEvent);
-            const name = `--topology-${grip.dataset.sidebar}-more`;
-            // The properties grow to the left
-            const sign = grip.dataset.sidebar === 'tools' ? 1 : -1;
-            const start = down.clientX - sign * parseFloat(holder.style.getPropertyValue(name) || '0');
-            /** @param {PointerEvent} moved */
-            const move = moved => {
-                const more = Math.max(0, Math.min(SIDEBAR_WIDER, sign * (moved.clientX - start)));
-                holder.style.setProperty(name, `${more}px`);
-                // The plan has less room now
-                topology.drawn(grip)?.resize();
-            };
-
-            // The grip gets the moves, not the plan below the mouse
-            grip.setPointerCapture(down.pointerId);
-            grip.classList.add('active');
-            grip.addEventListener('pointermove', move);
-            // However the drag ends: the button is let go, or the browser takes the pointer away
-            grip.addEventListener('lostpointercapture', () => {
-                grip.removeEventListener('pointermove', move);
-                grip.classList.remove('active');
-            }, { once: true });
-            event.preventDefault();
-        }
-
-        /**
          * @param {JQuery.TriggeredEvent} event
          */
         onReset(event)
@@ -346,7 +291,7 @@ define([
          */
         start(plan)
         {
-            const { container, cy, view, placed, save } = plan;
+            const { container, cy, view, placed } = plan;
             const topology = this.topology;
 
             // The places are saved for everyone
@@ -377,114 +322,7 @@ define([
             };
             cy.on('layoutstop', store);
 
-            // Cytoscape would draw a box to mark things, also when Shift is held while dragging
-            /** @param {boolean} enabled */
-            const panning = enabled => {
-                cy.userPanningEnabled(enabled);
-                cy.boxSelectionEnabled(enabled);
-            };
-            // Cytoscape takes the end of a drag by a header or corner for a click beside everything, that would
-            // unmark all
-            const keepMarked = () => {
-                const kept = cy.nodes(':selected').unselectify();
-                setTimeout(() => kept.selectify());
-            };
-
-            // Dropped into another group or out of all groups, that is saved with the places
-            const moved = regroup(topology, plan);
-            /** @type {?Dragging} */
-            let dragging = null;
-            /** @type {(main: cytoscape.NodeSingular, by: string, mouse: cytoscape.Position) => void} */
-            const begin = (main, by, mouse) => {
-                dragging = { main, by, drag: Drag.begin(cy, main, container, mouse), dragged: false };
-                panning(false);
-            };
-            // Where the mouse let go: Cytoscape reports no drag close to where it was pressed
-            /** @param {cytoscape.EventObject} event */
-            const end = event => {
-                const { main, drag, dragged } = /** @type {Dragging} */ (dragging);
-                const shift = event.originalEvent.shiftKey;
-                dragging = null;
-                if (dragged) {
-                    drag.move(event.position, shift);
-                }
-
-                panning(true);
-                const target = drag.end(shift);
-                if (dragged && ! moved(main, drag.nodes, target)) {
-                    save();
-                    store();
-                }
-            };
-
-            // Cytoscape moves the marked elements, the drag the rest. Cytoscape lets go of each dragged node, only
-            // the first one counts.
-            // Not by the corner an element is sized by
-            /** @type {(position: cytoscape.Position) => ?cytoscape.NodeSingular} */
-            const cornerOf = position => Parts.at(cy, position, ['corner']);
-            cy.on('grabon', event => {
-                if (cornerOf(event.position) !== event.target) {
-                    begin(event.target, 'cytoscape', event.position);
-                }
-            });
-            cy.on('drag', event => {
-                if (dragging && dragging.main === event.target) {
-                    dragging.dragged = true;
-                    dragging.drag.move(event.position, event.originalEvent.shiftKey);
-                }
-            });
-            cy.on('freeon', event => {
-                if (dragging?.main === event.target) {
-                    end(event);
-                }
-            });
-
-            // A group with something in it is sized by its corner, and an element of a type that can be
-            /** @type {?{move: (to: cytoscape.Position) => void, end: (to: cytoscape.Position) => boolean}} */
-            let sizing = null;
-            cy.on('tapstart', event => {
-                const sized = cornerOf(event.position);
-                if (sized?.isParent()) {
-                    sizing = Drag.size(cy, sized, event.position);
-                    panning(false);
-                } else if (sized?.data('sized')) {
-                    sizing = Resize.begin(cy, sized, event.position);
-                    panning(false);
-                }
-            });
-            cy.on('tapdrag', event => sizing?.move(event.position));
-            cy.on('tapend', event => {
-                if (sizing) {
-                    keepMarked();
-                    panning(true);
-                    const sized = sizing.end(event.position);
-                    sizing = null;
-                    if (sized) {
-                        save();
-                        store();
-                    }
-                }
-            });
-
-            // The header is above the frame, where Cytoscape knows nothing: the drag moves the group
-            cy.on('tapstart', event => {
-                const group = Parts.at(cy, event.position, ['header']);
-                if (group) {
-                    begin(group, 'header', event.position);
-                }
-            });
-            cy.on('tapdrag', event => {
-                if (dragging?.by === 'header') {
-                    dragging.dragged = true;
-                    dragging.drag.move(event.position, event.originalEvent.shiftKey);
-                }
-            });
-            cy.on('tapend', event => {
-                if (dragging?.by === 'header') {
-                    keepMarked();
-                    end(event);
-                }
-            });
+            const moving = Moving.moving(topology, plan, store);
 
             // The links that change the view are saved, the one that leaves the edit mode is followed
             const controls = /** @type {HTMLElement} */ (
@@ -514,7 +352,7 @@ define([
             Hosts.accept(plan, add);
             Marking.marking(this, plan);
 
-            return { moving: () => dragging !== null || sizing !== null, add };
+            return { moving, add };
         }
     }
 
@@ -535,43 +373,6 @@ define([
         };
         cy.on('viewport', move);
         move();
-    }
-
-    /**
-     * Returns a function for a dropped element or group, with those marked along that were in the same group. It
-     * puts them into the group it was dropped into, see Drag.begin(). It returns whether it sent that.
-     *
-     * @param {TopologyApp} topology
-     * @param {Plan} plan
-     * @returns {(main: cytoscape.NodeSingular, nodes: cytoscape.NodeCollection, target: string|null|undefined)
-     *     => boolean}
-     */
-    function regroup(topology, plan)
-    {
-        const { container, view, placed, save } = plan;
-        const form = /** @type {HTMLFormElement} */ (
-            container.parentElement?.querySelector('.topology-edit')
-        );
-        /** @param {cytoscape.NodeSingular} node */
-        const parentOf = node => node.data('parent') ?? null;
-
-        return (main, nodes, target) => {
-            if (target === undefined) {
-                return false;
-            }
-
-            const moved = nodes.filter(node => MOVABLE.test(node.id()) && parentOf(node) === parentOf(main));
-            topology.submit(container, form, {
-                change: 'move',
-                ids: JSON.stringify(moved.map(node => node.id())),
-                group: target ? target.slice(GROUP.length) : '',
-                view,
-                session: container.dataset.session,
-                positions: JSON.stringify(placed())
-            }, save);
-
-            return true;
-        };
     }
 
     return Editor;

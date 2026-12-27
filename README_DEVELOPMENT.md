@@ -122,13 +122,15 @@ For a plan:
 
 For the edit mode:
 
-* `editor.js`: the events of the edit mode, the keys, undo and redo, and dragging on a plan
+* `editor.js`: the events of the edit mode, the keys, undo and redo
+* `moving.js`: what the mouse moves on a plan: elements, groups, and what is sized by its corner
 * `drag.js`: dragging an element or group: snapping, the group it goes into, and sizing a group by its corner
 * `resize.js`: sizing an element of a type by its corner
 * `marking.js`: marking and the buttons for what is marked
 * `properties.js`: the properties beside the plan
 * `picker.js`: the field that chooses the shape, with a picture of each
 * `hosts.js`: the list of hosts, its search and host groups, and dropping one onto the plan
+* `sidebar.js`: widening the sidebars
 
 ## CSS
 

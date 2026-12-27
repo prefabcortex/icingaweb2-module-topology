@@ -120,7 +120,7 @@ final class Editor extends HtmlDocument
                 ['class' => ['container', 'topology-properties'], 'id' => 'topology-properties'],
                 Html::tag('p', $this->translate('More than one is marked: mark one to change its properties.'))
             ),
-            // The inner edge of each sidebar, editor.js widens the sidebar while it is dragged
+            // The inner edge of each sidebar, sidebar.js widens the sidebar while it is dragged
             Html::tag('div', ['class' => 'topology-grip', 'data-sidebar' => 'tools']),
             Html::tag('div', ['class' => 'topology-grip', 'data-sidebar' => 'properties'])
         );
