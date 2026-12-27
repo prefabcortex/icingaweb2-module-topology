@@ -53,13 +53,13 @@ define(function () {
     }
 
     /**
-     * The properties beside a plan: of what is marked alone, of the plan if nothing is
+     * The sidebar with the properties beside a plan: of what is marked alone, of the plan if nothing is
      *
      * @param {EditMode} editor
      * @param {HTMLElement} container
      * @return {(marked: string[]) => void} Shows the properties of what is marked, given as "element:3"
      */
-    function panel(editor, container)
+    function sidebar(editor, container)
     {
         const urls = JSON.parse(/** @type {string} */ (container.dataset.properties));
         let shown = /** @type {HTMLElement} */ (container.parentElement?.querySelector('.topology-properties'));
@@ -106,5 +106,5 @@ define(function () {
         };
     }
 
-    return { ICON, preview, focus, panel, submit };
+    return { ICON, preview, focus, sidebar, submit };
 });

@@ -1,5 +1,5 @@
 // The edit mode: tools, properties, grid and guides
-// How wide the columns are, and how much wider the user dragged them, see Editor.onGrip()
+// How wide the sidebars are, and how much wider the user dragged them, see Editor.onGrip()
 @tools-width: ~"calc(220px + var(--topology-tools-more, 0px))";
 @properties-width: ~"calc(300px + var(--topology-properties-more, 0px))";
 
@@ -118,7 +118,7 @@
     gap: .5em;
   }
 
-  // Not wider than the column, a long host!service!value wraps
+  // Not wider than the sidebar, a long host!service!value wraps
   .search-suggestions.search-suggestions {
     max-width: 100%;
 
@@ -213,7 +213,7 @@
   }
 }
 
-// The inner edge of a column: dragging it widens the column
+// The inner edge of a sidebar: dragging it widens the sidebar
 .topology-grip {
   position: absolute;
   top: 0;
@@ -224,11 +224,11 @@
   // A finger drags it too, instead of scrolling the page
   touch-action: none;
 
-  &[data-column="tools"] {
+  &[data-sidebar="tools"] {
     left: @tools-width;
   }
 
-  &[data-column="properties"] {
+  &[data-sidebar="properties"] {
     right: @properties-width;
   }
 

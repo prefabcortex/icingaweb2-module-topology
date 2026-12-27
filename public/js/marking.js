@@ -48,7 +48,7 @@ define(["./properties"], function (Properties) {
         /** @type {string[]} */
         let between = [];
 
-        const properties = Properties.panel(editor, container);
+        const properties = Properties.sidebar(editor, container);
         /** @type {number|undefined} */
         let showing;
         // A box marks several at once, show them as one change

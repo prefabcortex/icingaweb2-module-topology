@@ -48,8 +48,8 @@ define([
     const TYPED = 'input:not([type=checkbox], [type=radio], [type=button], [type=submit]), textarea,'
         + ' [contenteditable]';
 
-    // How much wider a column can be dragged, in pixels
-    const COLUMN_WIDER = 100;
+    // How much wider a sidebar can be dragged, in pixels
+    const SIDEBAR_WIDER = 100;
 
     // The same for the keys with Ctrl, and Shift
     /** @type {Object<string, string>} */
@@ -132,7 +132,7 @@ define([
         }
 
         /**
-         * The properties leave the plan before it is replaced, Properties.panel() puts them back
+         * The properties leave the plan before it is replaced, Properties.sidebar() puts them back
          *
          * @param {JQuery.TriggeredEvent} event
          */
@@ -241,7 +241,7 @@ define([
         }
 
         /**
-         * Widens the column beside a grip while the grip is dragged. The width is set on the container, which Icinga
+         * Widens the sidebar beside a grip while the grip is dragged. The width is set on the container, which Icinga
          * keeps when the plan is drawn again after a change, so it stays until the page is loaded again.
          *
          * @param {JQuery.TriggeredEvent} event
@@ -258,13 +258,13 @@ define([
 
             const { topology } = event.data.self;
             const down = /** @type {PointerEvent} */ (event.originalEvent);
-            const name = `--topology-${grip.dataset.column}-more`;
+            const name = `--topology-${grip.dataset.sidebar}-more`;
             // The properties grow to the left
-            const sign = grip.dataset.column === 'tools' ? 1 : -1;
+            const sign = grip.dataset.sidebar === 'tools' ? 1 : -1;
             const start = down.clientX - sign * parseFloat(holder.style.getPropertyValue(name) || '0');
             /** @param {PointerEvent} moved */
             const move = moved => {
-                const more = Math.max(0, Math.min(COLUMN_WIDER, sign * (moved.clientX - start)));
+                const more = Math.max(0, Math.min(SIDEBAR_WIDER, sign * (moved.clientX - start)));
                 holder.style.setProperty(name, `${more}px`);
                 // The plan has less room now
                 topology.drawn(grip)?.resize();

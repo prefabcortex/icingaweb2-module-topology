@@ -39,7 +39,7 @@ trait HandlesForms
     }
 
     /**
-     * The title above the properties, the narrow column has no tabs
+     * The title above the properties, the narrow sidebar has no tabs
      */
     private function heading(string $title): void
     {

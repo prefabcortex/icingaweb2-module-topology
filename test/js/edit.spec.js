@@ -433,12 +433,12 @@ test('the shapes of the shape field are pictures to choose from, a click chooses
   expect(await page.evaluate(() => window.changes)).toEqual(['cloud']);
 });
 
-test('dragging the edge of a column widens it, by up to 100 pixels', async ({ page }) => {
+test('dragging the edge of a sidebar widens it, by up to 100 pixels', async ({ page }) => {
   await draw(page, [web(1)], { edit: true });
-  const width = name => page.locator(`.topology-${name}`).evaluate(column => column.offsetWidth);
-  // Drags the grip of a column to the right, or with a negative number to the left
+  const width = name => page.locator(`.topology-${name}`).evaluate(sidebar => sidebar.offsetWidth);
+  // Drags the grip of a sidebar to the right, or with a negative number to the left
   const pull = async (name, by) => {
-    const { x, y, width: w, height } = await page.locator(`.topology-grip[data-column="${name}"]`).boundingBox();
+    const { x, y, width: w, height } = await page.locator(`.topology-grip[data-sidebar="${name}"]`).boundingBox();
     await drag(page, { x: x + w / 2, y: y + height / 2 }, { x: x + w / 2 + by, y: y + height / 2 });
   };
 
