@@ -99,8 +99,9 @@
   }
 
   // ipl places the suggestions of a field by its distance to the next positioned parent and gives them the room
-  // below the field. The form scrolls with the fields, so they stay at theirs, and the last field can be scrolled up.
-  form {
+  // below the field. The content scrolls with the fields, so they stay at theirs, and the last field can be scrolled
+  // up. The room is below all of the content, so the buttons of a plan stay right below its form.
+  > .content {
     position: relative;
     padding-bottom: 10em;
   }
