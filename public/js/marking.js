@@ -41,9 +41,7 @@ define(["./properties"], function (Properties) {
         };
         // Connect is Disconnect for two that are connected already
         const connect = /** @type {HTMLButtonElement} */ (buttons.find(button => button.dataset.action === 'connect'));
-        const label = /** @type {ChildNode} */ (
-            [...connect.childNodes].find(node => node.nodeType === Node.TEXT_NODE)
-        );
+        const label = /** @type {HTMLElement} */ (connect.querySelector('span'));
         const texts = { connect: label.textContent, disconnect: connect.dataset.disconnect ?? null };
         /** @type {string[]} */
         let between = [];

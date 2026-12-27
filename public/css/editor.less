@@ -37,6 +37,21 @@
   .control-button {
     .topology-item();
   }
+
+  // What can be done with what is marked, as one row of icons
+  .topology-marked {
+    display: flex;
+
+    .control-button {
+      justify-content: center;
+      padding: .5em 0;
+    }
+
+    span,
+    kbd {
+      display: none;
+    }
+  }
 }
 
 .topology-properties {

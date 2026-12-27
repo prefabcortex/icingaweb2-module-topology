@@ -68,18 +68,21 @@ final class Editor extends HtmlDocument
             Html::tag('div', ['class' => 'topology-tools'], [
                 Html::tag('h3', $this->translate('Marked')),
                 Html::tag('p', $this->translate('Click to mark, Shift and click to mark more.')),
-                $this->action('connect', 'link', $this->translate('Connect'), 'C', $this->translate(
-                    'Connect two marked elements or groups, from the one marked first, or disconnect them'
-                ))->addAttributes(['data-disconnect' => $this->translate('Disconnect')]),
-                $this->action('group', 'object-group', $this->translate('Group'), 'G', $this->translate(
-                    'Put what is marked, if it is in the same group, into a new group'
-                )),
-                $this->action('ungroup', 'object-ungroup', $this->translate('Ungroup'), 'U', $this->translate(
-                    'Dissolve the marked groups: what is in them moves to the group around them'
-                )),
-                $this->action('delete', 'trash', $this->translate('Delete'), 'Del', $this->translate(
-                    'Delete what is marked, a group is dissolved'
-                )),
+                // One row of icons: the names and keys are in the titles, and in the menu of the right mouse button
+                Html::tag('div', ['class' => 'topology-marked'], [
+                    $this->action('connect', 'link', $this->translate('Connect'), 'C', $this->translate(
+                        'Connect two marked elements or groups, from the one marked first, or disconnect them'
+                    ))->addAttributes(['data-disconnect' => $this->translate('Disconnect')]),
+                    $this->action('group', 'object-group', $this->translate('Group'), 'G', $this->translate(
+                        'Put what is marked, if it is in the same group, into a new group'
+                    )),
+                    $this->action('ungroup', 'object-ungroup', $this->translate('Ungroup'), 'U', $this->translate(
+                        'Dissolve the marked groups: what is in them moves to the group around them'
+                    )),
+                    $this->action('delete', 'trash', $this->translate('Delete'), 'Del', $this->translate(
+                        'Delete what is marked, a group is dissolved'
+                    ))
+                ]),
                 Html::tag('h3', $this->translate('Plan')),
                 Html::tag('p', $this->translate(
                     'Each change is saved at once. Undo takes back the last one, a snapshot goes further back.'
@@ -138,10 +141,10 @@ final class Editor extends HtmlDocument
                 'type'        => 'button',
                 'class'       => ['control-button', 'topology-action'],
                 'data-action' => $action,
-                'title'       => $title,
+                'title'       => sprintf('%s (%s): %s', $label, $key, $title),
                 'disabled'    => true
             ],
-            [new Icon($icon), $label, Html::tag('kbd', $key)]
+            [new Icon($icon), Html::tag('span', $label), Html::tag('kbd', $key)]
         );
     }
 }

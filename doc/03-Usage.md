@@ -48,8 +48,9 @@ The plan does not load again by itself while you edit.
 * Drag the corner of a group to make it bigger. It gets no smaller than what is in it. Reset layout sizes all
   groups by what is in them again.
 * Click to mark, Shift or Ctrl click to mark more, Shift and drag to mark with a box.
-* Connect, Group, Ungroup and Delete work on what is marked. The right mouse button opens them as a menu. Two things
-  can only be connected once, for those Connect becomes Disconnect. A group cannot be connected to what is in it.
+* Connect, Group, Ungroup and Delete are the four icons below Marked, they work on what is marked. Rest the mouse
+  on one to see its name and key. The right mouse button opens them as a menu. Two things can only be connected
+  once, for those Connect becomes Disconnect. A group cannot be connected to what is in it.
 * The properties on the right are those of the one marked thing, or of the plan if nothing is marked. Each change is
   saved at once. The icon field suggests Font Awesome icons with a preview.
 * The value fields take performance data: `host!service` for all of a service, `host!service!value` for one. Type

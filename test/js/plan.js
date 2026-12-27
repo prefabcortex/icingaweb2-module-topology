@@ -102,7 +102,7 @@ async function draw(page, elements, {
       content.insertAdjacentHTML('beforeend', '<form class="topology-act" action="/act"></form>');
     } else {
       const button = (action, text, more = '') => `<button type="button" class="topology-action" ${more}`
-        + ` data-action="${action}" disabled><i></i>${text}</button>`;
+        + ` data-action="${action}" disabled><i></i><span>${text}</span></button>`;
       container.dataset.edit = 'edit';
       container.dataset.properties = JSON.stringify({ plan: '/p', element: '/e', group: '/g', connection: '/c' });
       content.insertAdjacentHTML('beforeend', `
