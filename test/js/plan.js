@@ -116,13 +116,19 @@ async function draw(page, elements, {
         <div class="topology-host topology-tool" data-host="" data-type="sample-card" data-here="Add here: Card">
           <i class="icon fa fa-note-sticky"></i>Card</div>
         <div class="topology-tools">
-          ${button('connect', 'Connect', 'data-disconnect="Disconnect"')}
-          ${button('group', 'Group')}${button('ungroup', 'Ungroup')}${button('delete', 'Delete')}
-          <button type="button" class="topology-undo" data-action="undo" data-step="${steps.undo ?? 0}" disabled>
-            Undo</button>
-          <button type="button" class="topology-undo" data-action="redo" data-step="${steps.redo ?? 0}" disabled>
-            Redo</button>
-          <a class="topology-snapshots" href="http://localhost/snapshots?plan=1">Snapshots</a>
+          <section class="topology-section" data-section="marked">
+            <h3><button type="button" aria-expanded="true">Marked</button></h3>
+            ${button('connect', 'Connect', 'data-disconnect="Disconnect"')}
+            ${button('group', 'Group')}${button('ungroup', 'Ungroup')}${button('delete', 'Delete')}
+          </section>
+          <section class="topology-section folded" data-section="plan">
+            <h3><button type="button" aria-expanded="false">Plan</button></h3>
+            <button type="button" class="topology-undo" data-action="undo" data-step="${steps.undo ?? 0}" disabled>
+              Undo</button>
+            <button type="button" class="topology-undo" data-action="redo" data-step="${steps.redo ?? 0}" disabled>
+              Redo</button>
+            <a class="topology-snapshots" href="http://localhost/snapshots?plan=1">Snapshots</a>
+          </section>
         </div>
         <div class="topology-properties" id="properties">Choose one</div>
         <div class="topology-grip" data-sidebar="tools"></div>

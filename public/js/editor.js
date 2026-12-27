@@ -72,6 +72,9 @@ define([
             // The newest step of undo and redo when each edit session started, those up to it are not its own
             /** @type {Map<string|undefined, number>} */
             this.since = new Map();
+            // The sections of the tools that are folded, by edit session, see Sidebar.restore()
+            /** @type {Map<string|undefined, Set<string>>} */
+            this.folded = new Map();
             // What the list of hosts shows, it is new after each change
             this.hosts = { text: '', group: '' };
 
@@ -80,6 +83,7 @@ define([
             this.on('rendered', '.topology-properties', this.onPropertiesRendered, this);
             this.on('keydown', this.onKey, this);
             this.on('pointerdown', '.topology-grip', Sidebar.widen, this);
+            this.on('click', '.topology-section > h3 button', Sidebar.toggle, this);
             this.on('click', '.topology-reset', this.onReset, this);
             this.on('click', '.topology-undo', this.onUndo, this);
             this.on('submit', '#modal form[action*="/topology/plan/snapshots"]', this.onRestore, this);
@@ -348,6 +352,7 @@ define([
             snapshots.href = restore.pathname + restore.search;
 
             grid(container, cy);
+            Sidebar.restore(container, this.folded);
             const add = Hosts.adding(topology, plan);
             Hosts.accept(plan, add);
             Marking.marking(this, plan);

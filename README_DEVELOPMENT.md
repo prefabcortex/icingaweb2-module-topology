@@ -130,7 +130,7 @@ For the edit mode:
 * `properties.js`: the properties beside the plan
 * `picker.js`: the field that chooses the shape, with a picture of each
 * `hosts.js`: the list of hosts, its search and host groups, and dropping one onto the plan
-* `sidebar.js`: widening the sidebars
+* `sidebar.js`: widening the sidebars, folding the sections of the tools
 
 ## CSS
 

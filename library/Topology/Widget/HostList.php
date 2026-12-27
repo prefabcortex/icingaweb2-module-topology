@@ -7,7 +7,6 @@ namespace Icinga\Module\Topology\Widget;
 use Icinga\Module\Icingadb\Model\Host;
 use Icinga\Module\Icingadb\Model\HostState;
 use Icinga\Module\Topology\Common\Objects;
-use Icinga\Module\Topology\Hook\V1\ElementType;
 use Icinga\Module\Topology\Tests\Widget\HostListTest;
 use Icinga\Util\Json;
 use ipl\Html\BaseHtmlElement;
@@ -17,9 +16,8 @@ use ipl\Web\Widget\Icon;
 use ipl\Web\Widget\StateBall;
 
 /**
- * What can be dragged onto the plan to add an element: an empty one, one of each type of the extensions, and the
- * hosts, with a search field and a choice of their host groups. Hosts that are in the plan are grayed out. A whole
- * host group can be dragged as well.
+ * The hosts to drag onto the plan to add an element, with a search field and a choice of their host groups. Hosts
+ * that are in the plan are grayed out. A whole host group can be dragged as well.
  * @see HostListTest
  */
 final class HostList extends BaseHtmlElement
@@ -35,14 +33,12 @@ final class HostList extends BaseHtmlElement
     /**
      * @param iterable<Host> $hosts
      * @param list<string> $used The names of the hosts that have an element in the plan
-     * @param array<string, ElementType> $types Those of the extensions, by their names
      * @param array<string, array<string, string>> $groups By the name of a host: the display names of its host
      * groups by their names
      */
     public function __construct(
         private readonly iterable $hosts,
         private readonly array $used,
-        private readonly array $types = [],
         private readonly array $groups = []
     ) {
         // A trait property can't get another default here
@@ -81,24 +77,6 @@ final class HostList extends BaseHtmlElement
                     Html::tag('span', $host->display_name),
                     $host->display_name === $host->name ? null : Html::tag('small', $host->name)
                 ]
-            ));
-        }
-
-        $this->addHtml($this->tool(
-            '',
-            'plus',
-            $this->translate('Empty element'),
-            $this->translate('Add empty element here'),
-            $this->translate('Drag onto the plan to add an element without host')
-        ));
-        foreach ($this->types as $name => $type) {
-            $this->addHtml($this->tool(
-                $name,
-                $type->icon,
-                // Below the heading "Add" the name is enough, and a name fits no sentence in each language
-                $type->label,
-                sprintf($this->translate('Add here: %s', 'a type of element'), $type->label),
-                $this->translate('Drag onto the plan to add it')
             ));
         }
 
@@ -184,27 +162,5 @@ final class HostList extends BaseHtmlElement
         }
 
         return $choice;
-    }
-
-    /**
-     * Something to drag onto the plan that is no host. The menu of the right mouse button adds it where the mouse is.
-     *
-     * @param string $type Of an extension, empty for an element of the module
-     * @param string $here The entry of the menu
-     */
-    private function tool(string $type, string $icon, string $label, string $here, string $title): BaseHtmlElement
-    {
-        return Html::tag(
-            'div',
-            [
-                'class'     => ['topology-host', 'topology-tool'],
-                'draggable' => 'true',
-                'data-host' => '',
-                'data-type' => $type,
-                'data-here' => $here,
-                'title'     => $title
-            ],
-            [new Icon($icon), $label]
-        );
     }
 }

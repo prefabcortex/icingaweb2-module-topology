@@ -173,6 +173,8 @@ for (const [keys, step] of [
 
 test('the buttons undo and redo, one at a time', async ({ page }) => {
   await draw(page, [web(1)], changed);
+  // The section with the buttons is folded when the edit mode starts
+  await page.click('[data-section=plan] h3 button');
   await page.locator('[data-action=redo]').click();
   await page.keyboard.press('Control+z');
 
@@ -454,4 +456,36 @@ test('dragging the edge of a sidebar widens it, by up to 100 pixels', async ({ p
   await pull('properties', -60);
   expect(await width('properties')).toBe(properties + 60);
   expect(await page.locator('.topology-grip.active').count()).toBe(0);
+});
+
+test('a section of the tools folds by its heading, for as long as the edit mode lasts', async ({ page }) => {
+  await draw(page, [web(1)], { edit: true });
+  const folded = () => page.locator('.topology-section.folded').evaluateAll(
+    sections => sections.map(section => section.dataset.section)
+  );
+  // The plan is drawn again after a change, with the sections as the server sends them
+  const again = () => page.evaluate(() => {
+    document.querySelectorAll('.topology-section').forEach(
+      section => section.classList.toggle('folded', section.dataset.section === 'plan')
+    );
+    const old = cy.container();
+    const fresh = old.cloneNode();
+    old.replaceWith(fresh);
+    window.cy = window.topology.draw(fresh);
+  });
+
+  expect(await folded()).toEqual(['plan']);
+  await page.click('[data-section=plan] h3 button');
+  await page.click('[data-section=marked] h3 button');
+  expect(await folded()).toEqual(['marked']);
+  await expect(page.locator('[data-section=marked] h3 button')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('[data-action=undo]')).toBeVisible();
+  await expect(page.locator('[data-action=connect]')).toBeHidden();
+  await again();
+  expect(await folded()).toEqual(['marked']);
+
+  await toggle(page);
+  await again();
+  await toggle(page);
+  expect(await folded()).toEqual(['plan']);
 });

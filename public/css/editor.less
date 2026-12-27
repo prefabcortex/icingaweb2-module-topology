@@ -3,6 +3,12 @@
 @tools-width: ~"calc(220px + var(--topology-tools-more, 0px))";
 @properties-width: ~"calc(300px + var(--topology-properties-more, 0px))";
 
+// Icinga's themes do not color scrollbars, the bright one of the browser stands out in a small list
+.topology-scrollbar() {
+  scrollbar-color: @gray-light transparent;
+  scrollbar-width: thin;
+}
+
 // In the edit mode, the dots of a grid, editor.js moves them with the view
 .topology-plan[data-edit] {
   left: @tools-width;
@@ -19,12 +25,66 @@
   flex-direction: column;
   border-right: 1px solid @gray-light;
 
-  h3 {
-    margin: .75em .75em .25em;
-    color: @text-color-light;
-    font-size: .75em;
-    font-weight: normal;
-    text-transform: uppercase;
+  // A part of the tools below its heading
+  .topology-section {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    h3 {
+      margin: 0;
+      color: @text-color-light;
+      font-size: .75em;
+      font-weight: normal;
+      text-transform: uppercase;
+    }
+
+    // A click on the heading folds the section, see sidebar.js
+    h3 button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      margin: 0;
+      padding: 1em 1em .33em;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-transform: inherit;
+      cursor: pointer;
+
+      &:hover {
+        color: @text-color;
+      }
+    }
+
+    &.folded {
+      > :not(h3) {
+        display: none;
+      }
+
+      h3 .icon {
+        transform: rotate(-90deg);
+      }
+    }
+  }
+
+  // With many extensions there is much to add: that scrolls, so the hosts keep their room
+  .topology-section[data-section="add"] {
+    flex: 0 1 auto;
+  }
+
+  .topology-add {
+    min-height: 3em;
+    overflow-y: auto;
+    .topology-scrollbar();
+  }
+
+  // The hosts get the room that is left
+  .topology-section[data-section="hosts"]:not(.folded) {
+    flex: 1 0 12em;
   }
 
   // A hint on how to use what follows
@@ -59,8 +119,7 @@
   inset: 0 0 0 auto;
   width: @properties-width;
   overflow: auto;
-  scrollbar-color: @gray-light transparent;
-  scrollbar-width: thin;
+  .topology-scrollbar();
   // Room for the suggestions of a field that gets the focus
   scroll-padding-bottom: 10em;
   border-left: 1px solid @gray-light;
@@ -176,55 +235,54 @@
     margin: 0;
     padding: 0;
     overflow-y: auto;
-    // Icinga's themes do not color scrollbars, the bright one of the browser stands out in this small list
-    scrollbar-color: @gray-light transparent;
-    scrollbar-width: thin;
+    .topology-scrollbar();
     list-style: none;
   }
+}
 
-  .topology-host {
-    display: flex;
-    align-items: center;
-    gap: .5em;
-    padding: .3em .7em;
-    cursor: grab;
+// What can be dragged onto the plan: a host, or a tool that adds another element
+.topology-tools .topology-host {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  padding: .3em .7em;
+  cursor: grab;
 
-    &[hidden] {
-      display: none;
-    }
+  &[hidden] {
+    display: none;
+  }
 
-    &:hover {
-      background-color: @gray-lighter;
-    }
+  &:hover {
+    background-color: @gray-lighter;
+  }
 
-    // Has an element already
-    &.used {
-      opacity: .5;
-    }
+  // Has an element already
+  &.used {
+    opacity: .5;
+  }
 
-    // All hosts of the chosen host group, see HostList.php
-    &.topology-all {
-      border-bottom: 1px solid @gray-light;
+  // All hosts of the chosen host group, see HostList.php
+  &.topology-all {
+    border-bottom: 1px solid @gray-light;
 
-      &.disabled {
-        color: @text-color-light;
-        cursor: default;
-      }
-    }
-
-    span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    small {
+    &.disabled {
       color: @text-color-light;
+      cursor: default;
     }
+  }
 
-    .state-ball {
-      flex: none;
-    }
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: @text-color-light;
+  }
+
+  .state-ball {
+    flex: none;
   }
 }
 

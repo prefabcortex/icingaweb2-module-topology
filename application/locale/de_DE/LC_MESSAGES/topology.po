@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Topology Module\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 15:37+0000\n"
+"POT-Creation-Date: 2026-12-27 10:54+0000\n"
 "PO-Revision-Date: 2026-12-13 13:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
@@ -68,12 +68,11 @@ msgstr "Plan löschen"
 
 #: application/controllers/PlanController.php
 #: library/Topology/ProvidedHook/PlanElement.php
-#: library/Topology/Widget/Editor.php
+#: library/Topology/Widget/Tools.php
 msgid "Plan"
 msgstr "Plan"
 
-#: application/controllers/PlanController.php
-#: library/Topology/Widget/Editor.php
+#: application/controllers/PlanController.php library/Topology/Widget/Tools.php
 msgid "Snapshots"
 msgstr "Snapshots"
 
@@ -561,96 +560,10 @@ msgid "You may not see this plan"
 msgstr "Keine Berechtigung für diesen Plan"
 
 #: library/Topology/Widget/Editor.php
-msgid "Add"
-msgstr "Hinzufügen"
-
-#: library/Topology/Widget/Editor.php
-msgid "Click to mark, Shift and click to mark more."
-msgstr "Klicken markiert, mit Umschalt weitere."
-
-#: library/Topology/Widget/Editor.php
-msgid "Connect"
-msgstr "Verbinden"
-
-#: library/Topology/Widget/Editor.php
-msgid ""
-"Connect two marked elements or groups, from the one marked first, or "
-"disconnect them"
-msgstr ""
-"Zwei markierte Elemente oder Gruppen verbinden, ausgehend vom zuerst "
-"markierten, oder sie trennen"
-
-#: library/Topology/Widget/Editor.php
-msgid "Delete"
-msgstr "Löschen"
-
-#: library/Topology/Widget/Editor.php
-msgid "Delete what is marked, a group is dissolved"
-msgstr "Markiertes löschen, eine Gruppe wird dabei aufgelöst"
-
-#: library/Topology/Widget/Editor.php
-msgid "Disconnect"
-msgstr "Trennen"
-
-#: library/Topology/Widget/Editor.php
-msgid ""
-"Dissolve the marked groups: what is in them moves to the group around them"
-msgstr "Markierte Gruppen auflösen: ihr Inhalt wandert in die Gruppe darum"
-
-#: library/Topology/Widget/Editor.php
-msgid "Drag one onto the plan, or use the right mouse button there."
-msgstr "Auf den Plan ziehen oder dort die rechte Maustaste nutzen."
-
-#: library/Topology/Widget/Editor.php
-msgid ""
-"Each change is saved at once. Undo takes back the last one, a snapshot goes "
-"further back."
-msgstr ""
-"Jede Änderung wird sofort gespeichert. Rückgängig nimmt die letzte zurück, "
-"ein Snapshot führt weiter zurück."
-
-#: library/Topology/Widget/Editor.php
-msgid "Group"
-msgstr "Gruppieren"
-
-#: library/Topology/Widget/Editor.php
-msgid "Make the change again that was taken back last"
-msgstr "Die zuletzt zurückgenommene Änderung wiederholen"
-
-#: library/Topology/Widget/Editor.php
-msgid "Marked"
-msgstr "Markiert"
-
-#: library/Topology/Widget/Editor.php
 msgid "More than one is marked: mark one to change its properties."
 msgstr ""
 "Mehr als eines ist markiert: nur eines markieren, um seine Eigenschaften zu "
 "ändern."
-
-#: library/Topology/Widget/Editor.php
-msgid "Put what is marked, if it is in the same group, into a new group"
-msgstr ""
-"Markiertes in eine neue Gruppe legen, wenn es in derselben Gruppe liegt"
-
-#: library/Topology/Widget/Editor.php
-msgid "Redo"
-msgstr "Wiederholen"
-
-#: library/Topology/Widget/Editor.php
-msgid "Reset layout"
-msgstr "Layout zurücksetzen"
-
-#: library/Topology/Widget/Editor.php
-msgid "Take back the last change of this edit session"
-msgstr "Die letzte Änderung dieser Bearbeitung zurücknehmen"
-
-#: library/Topology/Widget/Editor.php
-msgid "Undo"
-msgstr "Rückgängig"
-
-#: library/Topology/Widget/Editor.php
-msgid "Ungroup"
-msgstr "Gruppe auflösen"
 
 #: library/Topology/Widget/EmptyPlan.php
 msgid ""
@@ -677,16 +590,6 @@ msgid "%d hosts: a group can be added with up to %d"
 msgstr "%d Hosts: als Gruppe gehen höchstens %d"
 
 #: library/Topology/Widget/HostList.php
-msgid "Add empty element here"
-msgstr "Leeres Element hier hinzufügen"
-
-#: library/Topology/Widget/HostList.php
-#, php-format
-msgctxt "a type of element"
-msgid "Add here: %s"
-msgstr "Hier hinzufügen: %s"
-
-#: library/Topology/Widget/HostList.php
 msgid "All host groups"
 msgstr "Alle Hostgruppen"
 
@@ -696,18 +599,6 @@ msgid ""
 msgstr ""
 "Auf den Plan ziehen, um eine Gruppe mit einem Element für jeden dieser Hosts "
 "hinzuzufügen"
-
-#: library/Topology/Widget/HostList.php
-msgid "Drag onto the plan to add an element without host"
-msgstr "Auf den Plan ziehen, um ein Element ohne Host hinzuzufügen"
-
-#: library/Topology/Widget/HostList.php
-msgid "Drag onto the plan to add it"
-msgstr "Zum Hinzufügen auf den Plan ziehen"
-
-#: library/Topology/Widget/HostList.php
-msgid "Empty element"
-msgstr "Leeres Element"
 
 #: library/Topology/Widget/HostList.php
 msgid "Search by the name of a host or of one of its host groups"
@@ -861,6 +752,118 @@ msgid ""
 msgstr ""
 "Die Pläne liegen in einer eigenen Datenbank, mit der Ressource „%s“. Sie "
 "existiert noch nicht."
+
+#: library/Topology/Widget/Tools.php
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: library/Topology/Widget/Tools.php
+msgid "Add empty element here"
+msgstr "Leeres Element hier hinzufügen"
+
+#: library/Topology/Widget/Tools.php
+#, php-format
+msgctxt "a type of element"
+msgid "Add here: %s"
+msgstr "Hier hinzufügen: %s"
+
+#: library/Topology/Widget/Tools.php
+msgid "Click to mark, Shift and click to mark more."
+msgstr "Klicken markiert, mit Umschalt weitere."
+
+#: library/Topology/Widget/Tools.php
+msgid "Connect"
+msgstr "Verbinden"
+
+#: library/Topology/Widget/Tools.php
+msgid ""
+"Connect two marked elements or groups, from the one marked first, or "
+"disconnect them"
+msgstr ""
+"Zwei markierte Elemente oder Gruppen verbinden, ausgehend vom zuerst "
+"markierten, oder sie trennen"
+
+#: library/Topology/Widget/Tools.php
+msgid "Delete"
+msgstr "Löschen"
+
+#: library/Topology/Widget/Tools.php
+msgid "Delete what is marked, a group is dissolved"
+msgstr "Markiertes löschen, eine Gruppe wird dabei aufgelöst"
+
+#: library/Topology/Widget/Tools.php
+msgid "Disconnect"
+msgstr "Trennen"
+
+#: library/Topology/Widget/Tools.php
+msgid ""
+"Dissolve the marked groups: what is in them moves to the group around them"
+msgstr "Markierte Gruppen auflösen: ihr Inhalt wandert in die Gruppe darum"
+
+#: library/Topology/Widget/Tools.php
+msgid "Drag one onto the plan, or use the right mouse button there."
+msgstr "Auf den Plan ziehen oder dort die rechte Maustaste nutzen."
+
+#: library/Topology/Widget/Tools.php
+msgid "Drag onto the plan to add an element without host"
+msgstr "Auf den Plan ziehen, um ein Element ohne Host hinzuzufügen"
+
+#: library/Topology/Widget/Tools.php
+msgid "Drag onto the plan to add it"
+msgstr "Zum Hinzufügen auf den Plan ziehen"
+
+#: library/Topology/Widget/Tools.php
+msgid ""
+"Each change is saved at once. Undo takes back the last one, a snapshot goes "
+"further back."
+msgstr ""
+"Jede Änderung wird sofort gespeichert. Rückgängig nimmt die letzte zurück, "
+"ein Snapshot führt weiter zurück."
+
+#: library/Topology/Widget/Tools.php
+msgid "Empty element"
+msgstr "Leeres Element"
+
+#: library/Topology/Widget/Tools.php
+msgid "Group"
+msgstr "Gruppieren"
+
+#: library/Topology/Widget/Tools.php
+msgid "Hosts"
+msgstr "Hosts"
+
+#: library/Topology/Widget/Tools.php
+msgid "Make the change again that was taken back last"
+msgstr "Die zuletzt zurückgenommene Änderung wiederholen"
+
+#: library/Topology/Widget/Tools.php
+msgid "Marked"
+msgstr "Markiert"
+
+#: library/Topology/Widget/Tools.php
+msgid "Put what is marked, if it is in the same group, into a new group"
+msgstr ""
+"Markiertes in eine neue Gruppe legen, wenn es in derselben Gruppe liegt"
+
+#: library/Topology/Widget/Tools.php
+msgid "Redo"
+msgstr "Wiederholen"
+
+#: library/Topology/Widget/Tools.php
+msgid "Reset layout"
+msgstr "Layout zurücksetzen"
+
+#: library/Topology/Widget/Tools.php
+msgid "Take back the last change of this edit session"
+msgstr "Die letzte Änderung dieser Bearbeitung zurücknehmen"
+
+#: library/Topology/Widget/Tools.php
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: library/Topology/Widget/Tools.php
+msgid "Ungroup"
+msgstr "Gruppe auflösen"
 
 #: library/Topology/Widget/TopologyPlan.php
 #, php-format
