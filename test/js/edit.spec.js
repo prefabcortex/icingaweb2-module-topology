@@ -432,3 +432,26 @@ test('the shapes of the shape field are pictures to choose from, a click chooses
   await shapes.nth(1).click();
   expect(await page.evaluate(() => window.changes)).toEqual(['cloud']);
 });
+
+test('dragging the edge of a column widens it, by up to 100 pixels', async ({ page }) => {
+  await draw(page, [web(1)], { edit: true });
+  const width = name => page.locator(`.topology-${name}`).evaluate(column => column.offsetWidth);
+  // Drags the grip of a column to the right, or with a negative number to the left
+  const pull = async (name, by) => {
+    const { x, y, width: w, height } = await page.locator(`.topology-grip[data-column="${name}"]`).boundingBox();
+    await drag(page, { x: x + w / 2, y: y + height / 2 }, { x: x + w / 2 + by, y: y + height / 2 });
+  };
+
+  const tools = await width('tools');
+  await pull('tools', 60);
+  expect(await width('tools')).toBe(tools + 60);
+  await pull('tools', 200);
+  expect(await width('tools')).toBe(tools + 100);
+  await pull('tools', -300);
+  expect(await width('tools')).toBe(tools);
+  // The properties are on the right and grow to the left
+  const properties = await width('properties');
+  await pull('properties', -60);
+  expect(await width('properties')).toBe(properties + 60);
+  expect(await page.locator('.topology-grip.active').count()).toBe(0);
+});

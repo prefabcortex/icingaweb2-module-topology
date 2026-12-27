@@ -124,7 +124,9 @@ async function draw(page, elements, {
             Redo</button>
           <a class="topology-snapshots" href="http://localhost/snapshots?plan=1">Snapshots</a>
         </div>
-        <div class="topology-properties" id="properties">Choose one</div>`);
+        <div class="topology-properties" id="properties">Choose one</div>
+        <div class="topology-grip" data-column="tools"></div>
+        <div class="topology-grip" data-column="properties"></div>`);
     }
 
     content.append(container);

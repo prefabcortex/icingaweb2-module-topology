@@ -48,6 +48,9 @@ define([
     const TYPED = 'input:not([type=checkbox], [type=radio], [type=button], [type=submit]), textarea,'
         + ' [contenteditable]';
 
+    // How much wider a column can be dragged, in pixels
+    const COLUMN_WIDER = 100;
+
     // The same for the keys with Ctrl, and Shift
     /** @type {Object<string, string>} */
     const STEPS = { z: 'undo', 'shift+z': 'redo', y: 'redo' };
@@ -89,6 +92,7 @@ define([
             this.on('beforerender', '.topology-properties', this.onProperties, this);
             this.on('rendered', '.topology-properties', this.onPropertiesRendered, this);
             this.on('keydown', this.onKey, this);
+            this.on('pointerdown', '.topology-grip', this.onGrip, this);
             this.on('click', '.topology-reset', this.onReset, this);
             this.on('click', '.topology-undo', this.onUndo, this);
             this.on('submit', '#modal form[action*="/topology/plan/snapshots"]', this.onRestore, this);
@@ -233,6 +237,48 @@ define([
                 return;
             }
 
+            event.preventDefault();
+        }
+
+        /**
+         * Widens the column beside a grip while the grip is dragged. The width is set on the container, which Icinga
+         * keeps when the plan is drawn again after a change, so it stays until the page is loaded again.
+         *
+         * @param {JQuery.TriggeredEvent} event
+         */
+        onGrip(event)
+        {
+            /** @type {HTMLElement} */
+            const grip = event.currentTarget;
+            /** @type {?HTMLElement} */
+            const holder = grip.closest('.container');
+            if (! holder) {
+                return;
+            }
+
+            const { topology } = event.data.self;
+            const down = /** @type {PointerEvent} */ (event.originalEvent);
+            const name = `--topology-${grip.dataset.column}-more`;
+            // The properties grow to the left
+            const sign = grip.dataset.column === 'tools' ? 1 : -1;
+            const start = down.clientX - sign * parseFloat(holder.style.getPropertyValue(name) || '0');
+            /** @param {PointerEvent} moved */
+            const move = moved => {
+                const more = Math.max(0, Math.min(COLUMN_WIDER, sign * (moved.clientX - start)));
+                holder.style.setProperty(name, `${more}px`);
+                // The plan has less room now
+                topology.drawn(grip)?.resize();
+            };
+
+            // The grip gets the moves, not the plan below the mouse
+            grip.setPointerCapture(down.pointerId);
+            grip.classList.add('active');
+            grip.addEventListener('pointermove', move);
+            // However the drag ends: the button is let go, or the browser takes the pointer away
+            grip.addEventListener('lostpointercapture', () => {
+                grip.removeEventListener('pointermove', move);
+                grip.classList.remove('active');
+            }, { once: true });
             event.preventDefault();
         }
 

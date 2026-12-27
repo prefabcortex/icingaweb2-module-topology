@@ -1,8 +1,12 @@
 // The edit mode: tools, properties, grid and guides
+// How wide the columns are, and how much wider the user dragged them, see Editor.onGrip()
+@tools-width: ~"calc(220px + var(--topology-tools-more, 0px))";
+@properties-width: ~"calc(300px + var(--topology-properties-more, 0px))";
+
 // In the edit mode, the dots of a grid, editor.js moves them with the view
 .topology-plan[data-edit] {
-  left: 220px;
-  right: 300px;
+  left: @tools-width;
+  right: @properties-width;
   background-image: radial-gradient(circle at center, var(--topology-grid) var(--topology-dot), transparent var(--topology-dot));
 }
 
@@ -10,7 +14,7 @@
 .topology-tools {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 220px;
+  width: @tools-width;
   display: flex;
   flex-direction: column;
   border-right: 1px solid @gray-light;
@@ -38,7 +42,7 @@
 .topology-properties {
   position: absolute;
   inset: 0 0 0 auto;
-  width: 300px;
+  width: @properties-width;
   overflow: auto;
   scrollbar-color: @gray-light transparent;
   scrollbar-width: thin;
@@ -206,6 +210,31 @@
     .state-ball {
       flex: none;
     }
+  }
+}
+
+// The inner edge of a column: dragging it widens the column
+.topology-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 6px;
+  cursor: col-resize;
+  // A finger drags it too, instead of scrolling the page
+  touch-action: none;
+
+  &[data-column="tools"] {
+    left: @tools-width;
+  }
+
+  &[data-column="properties"] {
+    right: @properties-width;
+  }
+
+  &:hover,
+  &.active {
+    background-color: @gray-light;
   }
 }
 

@@ -22,6 +22,7 @@ at its full size, however far you zoomed in or out. The right mouse button opens
 With `topology/edit`, the Edit button starts the edit mode, Done leaves it. Each change is saved at once.
 If all of the plan was in the view, it still is then. Else the zoom and the middle of the view stay.
 It shows a grid, tools on the left and properties on the right. Changes to the view are saved for everyone here.
+Drag the inner edge of the tools or of the properties to make them up to 100 pixels wider.
 The plan does not load again by itself while you edit.
 
 * Drag a host from the list onto the plan to add it. Use Add empty element for one without a host. The search
